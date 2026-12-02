@@ -1,6 +1,6 @@
 # AI GTM Systems Portfolio
 
-**Signal-based ABM and lead-intelligence systems I designed and ran for a B2B SaaS go-to-market team, published as open templates with fictional sample data.**
+**Signal-based ABM, marketing intelligence and an AI-agent content operation I designed and run, published as live demos.**
 
 ### ▶ [Open the portfolio](https://pratheepaofficial.github.io/ai-gtm-portfolio/)
 
@@ -72,6 +72,28 @@ node server.js           # http://localhost:4173
 
 No keys yet? Open `pie-dashboard/index.html?demo` to run it on the built-in sample data.
 
+## 3. Content Ecosystem HQ (AI agents + Notion)
+
+### ▶ [Open the live demo](https://pratheepaofficial.github.io/ai-gtm-portfolio/content-ecosystem/)
+
+`content-ecosystem/index.html` shows the agent team that runs [Marketer's Notebook](https://marketersnotebook.com), my marketing blog. Notion is the shared brain: a content calendar whose Status column is the whole workflow, plus an Ops HQ of five databases (Agent Log, Weekly Metrics, Growth Plan, Revenue Streams, Trend Radar).
+
+| Agent | Schedule | Job |
+| --- | --- | --- |
+| Trend Scout | Mon & Thu | Finds trending topics, scores heat 1–10, writes an angle and monetisation hook, queues the best as blogs |
+| Writer | Daily | Drafts the post, headline options, meta, LinkedIn and Instagram captions and a visual brief |
+| **Me** | Daily | Approval gate: approve, edit or send back |
+| SEO/AEO + Publisher | On approval | SEO and answer-engine check, then publishes to WordPress or schedules it |
+| Visual | On approval | On-brand graphics, carousels and fillable PDF templates |
+| Analyst | Weekly | GA4, Search Console and 20 tracked AI prompts into Weekly Metrics |
+| Executive | Weekly | Reviews the 6-month plan, ranks revenue streams, writes a memo with one #1 move |
+
+Post titles, agents, rules and trend topics are real; traffic and revenue figures in the demo are illustrative.
+
+![Content ecosystem overview](docs/ecosystem-overview.png)
+![Agent team](docs/ecosystem-agents.png)
+![Content calendar](docs/ecosystem-calendar.png)
+
 ## Principles
 
 1. **One source of truth**: campaign, lead and engagement data in one place.
@@ -80,7 +102,7 @@ No keys yet? Open `pie-dashboard/index.html?demo` to run it on the built-in samp
 
 ## Data and privacy
 
-All companies, people and signals in this repo are fictional. No client data, contacts or API keys are included.
+All companies, people and signals in the two GTM demos are fictional. The content ecosystem uses my own blog's titles with illustrative metrics. No client data, contacts or API keys are included.
 
 ## Author
 
