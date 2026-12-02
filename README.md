@@ -1,6 +1,6 @@
 # AI GTM Systems Portfolio
 
-**Signal-based ABM, marketing intelligence and an AI-agent content operation I designed and run, published as live demos.**
+**Three AI-powered GTM systems I designed and run: a marketing intelligence dashboard, a signal-based ABM control room and an AI-agent content ecosystem. Each one is a live demo.**
 
 ### ▶ [Open the portfolio](https://pratheepaofficial.github.io/ai-gtm-portfolio/)
 
