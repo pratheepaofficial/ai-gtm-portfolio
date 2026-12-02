@@ -2,13 +2,15 @@
 
 **Signal-based ABM and lead-intelligence systems I designed and ran for a B2B SaaS go-to-market team, published as open templates with fictional sample data.**
 
-### ▶ [Open the live demo](https://pratheepaofficial.github.io/ai-gtm-portfolio/signal-library/)
+### ▶ [Open the portfolio](https://pratheepaofficial.github.io/ai-gtm-portfolio/)
 
 > Built and run in production by a three-person B2B marketing team. Replacing outsourced SDR calling with a scored, multichannel approach took qualified appointments from **10 to 60** across comparable three-month periods.
 
 ---
 
 ## 1. Signal Library Control Room
+
+### ▶ [Open the live demo](https://pratheepaofficial.github.io/ai-gtm-portfolio/signal-library/)
 
 `signal-library/index.html` is the command centre for signal-based ABM. Eleven AI signal agents watch public sources for buying signals (leadership changes, workforce pressure, new investment, buying activity and more). Each account is checked against the ICP, a Director or VP champion is named, and the account waits for human approval before any research or outreach happens.
 
@@ -23,30 +25,52 @@ It runs in **demo mode** with fictional companies and people when opened outside
 ![Approval queue](docs/approval-queue.png)
 ![Champion path](docs/champions.png)
 
-## 2. Lead Intelligence Dashboard (case study)
+## 2. Marketing Intelligence Dashboard
 
-A marketing intelligence dashboard that turned outbound campaign data into a ranked, sales-ready call queue. Code template coming soon.
+### ▶ [Open the live demo](https://pratheepaofficial.github.io/ai-gtm-portfolio/pie-dashboard/)
 
-- **Lemlist sync**: campaigns, leads and activity (opens, clicks, replies, calendar clicks)
-- **Apollo enrichment**: company and contact research for every lead
-- **Lead scoring**: engagement plus buyer fit, sorted into High, Medium, Low and Do Not Contact
-- **Sales tracks**: separate ICP rules per buyer segment
-- **Connected sources**: CRM, web analytics, search console, forms and session recordings in one view
+`pie-dashboard/` is the full marketing and sales intelligence hub: every outreach, CRM, website and social signal in one view, with each lead scored and routed to the right next action.
+
+- **Dashboard**: leads, priority tiers, opens, clicks, replies, calendar clicks, calls and pipeline at a glance
+- **Campaigns**: Lemlist campaign performance with a status and recommended action for each
+- **Contacts and Priority Leads**: every lead scored on engagement plus buyer fit, with a full activity timeline
+- **Click Tracker**: which content each lead clicked, with bot and signature clicks filtered out
+- **Sales Dashboard**: drag-and-drop board from appointment booked to deal won, with owners, tags and notes
+- **ABM Target List**: top 25% of accounts ranked by ABM score, with Apollo enrichment and buying signals
+- **Website**: GA4, Search Console, Microsoft Clarity behaviour data and an AI-visibility score
+- **LinkedIn**: post and page performance through Buffer
+- **Insights and Reports**: period comparisons, track performance and next-step recommendations
+- **Zoho CRM sync** and **Zoho Forms** submissions matched to leads
+
+![Dashboard](docs/dashboard-home.png)
+![Sales board](docs/dashboard-sales.png)
+![ABM target list](docs/dashboard-abm.png)
+![Website intelligence](docs/dashboard-website.png)
 
 ```
-Lemlist API ──┐
-              ├──► Node.js server ──► Scoring engine ──► JSON data store
-Apollo API ───┘          │
-                         ▼
-               Vanilla JS dashboard (SPA)
-        priority queue · tracks · analytics · lead detail
+Lemlist ─┐                                   ┌─► Dashboard · Campaigns · Contacts
+Apollo ──┤                                   ├─► Priority Leads · Click Tracker
+Zoho CRM ┼──► Node.js server ──► Scoring ────┼─► Sales board · ABM target list
+GA4/GSC ─┤    (zero dependencies)  engine    ├─► Website · LinkedIn · Reports
+Clarity ─┤                                   └─► Zoho push for replied leads
+Buffer ──┘
 ```
 
 | Component | Signals | Notes |
 | --- | --- | --- |
-| Engagement | opens, clicks, replies, calendar clicks | Replies and calendar clicks weigh most; bounces and unsubscribes subtract |
-| Buyer fit | title seniority, industry, ICP match | Editable per sales track |
-| Tier | High · Medium · Low · Do Not Contact | Drives the order of the call queue |
+| Engagement | opens, clicks, replies, calendar clicks | Calendar clicks and replies weigh most; bounces subtract; bot and signature clicks are ignored |
+| Buyer fit | title seniority, industry, ICP match | Rules per sales track (Commercial, Partner, Mission) |
+| Tier | High · Medium · Nurture · Low | Drives the call queue and the sales board |
+
+**Run it yourself**
+
+```bash
+cd pie-dashboard
+cp .env.example .env     # add your keys, brand name and admin login
+node server.js           # http://localhost:4173
+```
+
+No keys yet? Open `pie-dashboard/index.html?demo` to run it on the built-in sample data.
 
 ## Principles
 

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GTM Intelligence Hub (demo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" style="display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#4C8DFF,#34C38F)">G</div>
+        <div class="brand-text">
+          <strong>GTM Intelligence</strong>
+          <span>Marketing Intelligence</span>
+        </div>
+      </div>
+      <nav id="mainNav" class="sidebar-nav"></nav>
+      <div class="sidebar-footer" id="sidebarFooter">
+        <div class="conn-dot" id="connDot"></div>
+        <span id="connLabel">Offline</span>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="toolbar" id="toolbar">
+        <div class="toolbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">☰</button>
+          <div>
+            <p class="toolbar-crumb" id="toolbarCrumb">GTM Intelligence</p>
+            <h1 class="toolbar-title" id="pageTitle">Dashboard</h1>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="global-search">
+            <input id="globalSearch" type="search" placeholder="Search contacts, campaigns…" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnQuickAction">+ Log Action</button>
+        </div>
+      </header>
+      <div style="display:none">
+        <select id="trackFilter"><option>All Tracks</option></select>
+        <select id="dateFilter"><option>This Month</option></select>
+        <span id="integrationMode"></span>
+        <span id="integrationStatus"></span>
+      </div>
+      <div class="view" id="viewRoot"></div>
+    </main>
+  </div>
+
+  <aside class="drawer" id="leadDrawer">
+    <div class="drawer-header">
+      <div>
+        <p class="toolbar-crumb">Contact Detail</p>
+        <h2 id="drawerName"></h2>
+      </div>
+      <button class="btn-icon" id="drawerClose" title="Close">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button class="btn-icon" id="modalClose" title="Close">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <script src="demo-api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
