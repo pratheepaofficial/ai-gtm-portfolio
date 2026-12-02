@@ -4,7 +4,7 @@
 
 ### ▶ [Open the portfolio](https://pratheepaofficial.github.io/ai-gtm-portfolio/)
 
-> Built and run in production by a three-person B2B marketing team. Replacing outsourced SDR calling with a scored, multichannel approach took qualified appointments from **10 to 60** across comparable three-month periods.
+> Built and run in production by a three-person B2B marketing team.
 
 ---
 
