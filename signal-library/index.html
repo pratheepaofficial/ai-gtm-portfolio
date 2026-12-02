@@ -1,0 +1,1466 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Signal Library Control Room (demo)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a single-screen control room. A navigation rail on the left, a dense canvas of graphics on the right, and no marketing hero. */
+:root {
+  --bg: #0e1116; --panel: #161b22; --panel2: #1c232c; --line: #262e38; --ink: #e6edf3; --muted: #8b96a5; --faint: #5b6575;
+  --blue: #4C8DFF; --green: #34C38F; --yellow: #F2C94C; --orange: #F2994A; --red: #EB5757;
+  --ramp0: #1c232c; --ramp1: #0b3f55; --ramp2: #0f6d92; --ramp3: #4C8DFF;
+  color-scheme: dark; font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 13px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: 188px minmax(0, 1fr); height: 100dvh; }
+@media (max-width: 760px) { .app { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); } }
+nav.rail { background: var(--panel); border-right: 1px solid var(--line); padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 760px) { nav.rail { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px; } }
+.mark { display: flex; align-items: center; gap: 8px; font-weight: 600; padding: 4px 8px 14px; white-space: nowrap; }
+.mark i { width: 18px; height: 18px; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.mark i b { border-radius: 50%; display: block; }
+.mark i b:nth-child(1){background:var(--red)} .mark i b:nth-child(2){background:var(--orange)} .mark i b:nth-child(3){background:var(--yellow)} .mark i b:nth-child(4){background:var(--green)}
+nav.rail button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 8px; color: var(--muted); white-space: nowrap; }
+nav.rail button:focus-visible { outline: 2px solid var(--blue); }
+nav.rail button[aria-selected="true"] { background: var(--panel2); color: var(--ink); box-shadow: inset 2px 0 0 var(--blue); }
+main { overflow-y: auto; min-width: 0; padding: 16px 20px 28px; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+header.top h1 { font-size: 17px; font-weight: 600; margin: 0; }
+header.top .goal { color: var(--muted); font-size: 12px; max-width: 70ch; }
+.strip { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 900px) { .strip { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.stat .k { color: var(--muted); font-size: 11px; }
+.stat .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat .s { color: var(--faint); font-size: 10px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(0,1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.c-4 { grid-column: span 4; } .c-5 { grid-column: span 5; } .c-6 { grid-column: span 6; } .c-7 { grid-column: span 7; } .c-8 { grid-column: span 8; } .c-12 { grid-column: span 12; }
+@media (max-width: 900px) { .c-4,.c-5,.c-6,.c-7,.c-8 { grid-column: span 12; } }
+.card h2 { font-size: 13px; font-weight: 600; margin: 0; }
+.card .sub { color: var(--muted); font-size: 11px; margin: 2px 0 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 8px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+svg text { font-family: inherit; fill: var(--muted); font-size: 10.5px; }
+svg .ink { fill: var(--ink); }
+.tip { position: fixed; pointer-events: none; background: #0a0d12; border: 1px solid var(--line); color: var(--ink); padding: 6px 9px; border-radius: 7px; font-size: 11px; max-width: 280px; z-index: 9; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.tip[hidden] { display: none; }
+.agents { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.agent { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.agent.live { border-color: rgba(41,179,75,.55); }
+.agent .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.agent .name { font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+.tag.live { color: var(--green); border-color: rgba(41,179,75,.5); }
+.tag.pend { color: var(--yellow); border-color: rgba(248,185,20,.45); }
+.agent .meta { color: var(--muted); font-size: 11px; margin-top: 4px; min-height: 2.2em; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 500; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; }
+.btn { font: inherit; font-size: 11.5px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer; }
+.btn.go { border-color: rgba(41,179,75,.6); color: var(--green); }
+.btn.stop { color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.msg { color: var(--muted); font-size: 11px; min-height: 1.2em; }
+textarea { width: 100%; min-height: 80px; font: inherit; background: var(--panel2); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 10px; }
+.answer { white-space: pre-wrap; background: var(--panel2); border-radius: 8px; padding: 12px; margin-top: 10px; min-height: 2.5em; font-size: 12.5px; }
+section[hidden] { display: none !important; }
+.empty { color: var(--faint); font-size: 12px; border: 1px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; }
+.flow { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 6px; }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.flow .node { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 11.5px; min-width: 0; }
+.flow .node b { display: block; font-size: 12px; margin-bottom: 2px; }
+.flow .node span { color: var(--muted); }
+</style>
+
+<div class="app">
+  <nav class="rail" role="tablist" aria-label="Views">
+    <div class="mark"><i><b></b><b></b><b></b><b></b></i>Signal Library</div>
+    <button role="tab" aria-selected="true" data-tab="command">Command</button>
+    <button role="tab" aria-selected="false" data-tab="agents">Agents</button>
+    <button role="tab" aria-selected="false" data-tab="queue">Approval queue</button>
+    <button role="tab" aria-selected="false" data-tab="outreach">Outreach contacts</button>
+    <button role="tab" aria-selected="false" data-tab="signals">Signal results</button>
+    <button role="tab" aria-selected="false" data-tab="campaign">Signal campaign</button>
+    <button role="tab" aria-selected="false" data-tab="champions">Champions</button>
+    <button role="tab" aria-selected="false" data-tab="method">Method</button>
+    <button role="tab" aria-selected="false" data-tab="ask">Ask</button>
+  </nav>
+
+  <main>
+    <header class="top">
+      <h1 id="title">Command</h1>
+      <div class="goal">Goal: reach the right executives through trusted champions, at the moment their company changes how it measures people and wellbeing. Nothing is sent without approval.</div>
+    </header>
+
+    <div class="strip" aria-label="Summary">
+      <div class="stat"><div class="k">Agents live</div><div class="v" id="s-live">0</div><div class="s">of 11 defined</div></div>
+      <div class="stat"><div class="k">Signals found</div><div class="v" id="s-signals">0</div><div class="s">all agents</div></div>
+      <div class="stat"><div class="k">Accounts</div><div class="v" id="s-accounts">0</div><div class="s">unique companies</div></div>
+      <div class="stat"><div class="k">Awaiting approval</div><div class="v" id="s-pending" style="color:var(--yellow)">0</div><div class="s">your queue</div></div>
+      <div class="stat"><div class="k">Approved</div><div class="v" id="s-approved" style="color:var(--green)">0</div><div class="s">moved to research</div></div>
+      <div class="stat"><div class="k">Rejected</div><div class="v" id="s-rejected">0</div><div class="s">with reason</div></div>
+    </div>
+
+    <!-- COMMAND -->
+    <section id="v-command" class="grid">
+      <div class="card c-4">
+        <h2>Agent readiness</h2>
+        <div class="sub">Share of the eleven signal agents running</div>
+        <svg id="donut" viewBox="0 0 200 200" width="100%" height="200" role="img" aria-label="Agents live"></svg>
+        <div class="legend"><span><i style="background:var(--green)"></i>Live</span><span><i style="background:var(--line)"></i>Defined, not running</span></div>
+      </div>
+      <div class="card c-8">
+        <h2>Pipeline</h2>
+        <div class="sub">Furthest stage per account. Longest bar is where work is piling up.</div>
+        <svg id="funnel" width="100%" role="img" aria-label="Pipeline stages"></svg>
+      </div>
+      <div class="card c-12">
+        <h2>Signal timeline, last 90 days</h2>
+        <div class="sub">One lane per agent. Each dot is a signal found, hover for the company.</div>
+        <div class="tablewrap"><svg id="timeline" width="100%" role="img" aria-label="Signals over time"></svg></div>
+      </div>
+      <div class="card c-7">
+        <h2>Waiting for your approval</h2>
+        <div class="sub">Days since the signal was found. Orange marks more than 7 days.</div>
+        <div id="queue-mini"></div>
+      </div>
+      <div class="card c-5">
+        <h2>Champion coverage</h2>
+        <div class="sub">Each account's champion status</div>
+        <div id="champ-mini"></div>
+      </div>
+    </section>
+
+    <!-- AGENTS -->
+    <section id="v-agents" hidden>
+      <div class="card">
+        <h2>Eleven signal agents</h2>
+        <div class="sub">Live agents show results. Others are defined in the library and wait for their search rules to be confirmed.</div>
+        <div class="agents" id="agent-grid"></div>
+      </div>
+    </section>
+
+    <!-- QUEUE -->
+    <section id="v-queue" hidden>
+      <div class="card">
+        <h2>Approval queue</h2>
+        <div class="sub">Approve sends the account to deep research. Only the owner can approve or reject.</div>
+        <div id="queue-msg" class="msg" aria-live="polite" style="margin-bottom:8px"></div>
+        <div class="tablewrap"><table><thead><tr><th>Company</th><th>Signal and source</th><th>Primary person</th><th>Champion</th><th>Days waiting</th><th>Stage</th><th></th></tr></thead><tbody id="queue-body"></tbody></table></div>
+        <div id="packets" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <!-- OUTREACH -->
+    <section id="v-outreach" hidden>
+      <div class="card">
+        <h2>Outreach contacts</h2>
+        <div class="sub">Each person is enriched only when you click Enrich, one at a time. Each click uses one Apollo credit, and only the name, title and LinkedIn URL are stored. Work emails are not stored here.</div>
+        <div id="enrich-msg" class="msg" aria-live="polite" style="margin-bottom:8px"></div>
+        <div class="tablewrap"><table><thead><tr><th>Company</th><th>Name</th><th>Title</th><th>Role</th><th>LinkedIn</th><th>Status</th><th></th></tr></thead><tbody id="contacts-body"></tbody></table></div>
+      </div>
+      <div class="card" id="gen-card" style="margin-top:12px" hidden>
+        <h2>Email generator</h2>
+        <div class="sub">Drafts for champion candidates only, never decision makers. Each draft is editable. Nothing is sent: you review and send from Gmail.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+          <select id="gen-account" class="btn" aria-label="Account" style="min-width:220px"></select>
+          <select id="gen-variant" class="btn" aria-label="Template variant"><option value="A">Variant A (process question)</option><option value="B">Variant B (procurement first)</option></select>
+          <button id="gen-all" class="btn go">Generate for all champions at this account</button>
+          <span id="gen-msg" class="msg" aria-live="polite"></span>
+        </div>
+        <div id="gen-out"></div>
+      </div>
+    </section>
+
+    <!-- SIGNALS -->
+    <section id="v-signals" hidden class="grid">
+      <div class="card c-6">
+        <h2>Accounts found by agent</h2>
+        <div class="sub">Count of accounts per agent, split by decision</div>
+        <svg id="bars-found" width="100%" role="img" aria-label="Accounts by agent"></svg>
+        <div class="legend"><span><i style="background:var(--yellow)"></i>Awaiting</span><span><i style="background:var(--green)"></i>Approved</span><span><i style="background:var(--muted)"></i>Rejected</span></div>
+      </div>
+      <div class="card c-6">
+        <h2>Weekly detections, last 8 weeks</h2>
+        <div class="sub">Darker cells mean more signals found that week</div>
+        <svg id="heat" width="100%" role="img" aria-label="Weekly detections by agent"></svg>
+      </div>
+    </section>
+
+    <!-- SIGNAL CAMPAIGN -->
+    <section id="v-campaign" hidden>
+      <div class="card">
+        <h2>Signal based outreach</h2>
+        <div class="sub">One campaign for every account found by the signal agents. Each contact has an Apollo id. Enrich adds a LinkedIn profile for one person per click and uses one Apollo credit. Nothing is sent or submitted here.</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><button id="camp-csv" class="btn go">Download CSV</button><span id="camp-msg" class="msg" aria-live="polite"></span></div>
+        <div id="camp-body"></div>
+      </div>
+    </section>
+
+    <!-- CHAMPIONS -->
+    <section id="v-champions" hidden>
+      <div class="card">
+        <h2>Champion path</h2>
+        <div class="sub">Director or VP only. Each account moves left to right. A champion is someone in the same company who can shortlist a vendor.</div>
+        <div id="champ-list"></div>
+      </div>
+    </section>
+
+    <!-- METHOD -->
+    <section id="v-method" hidden class="grid">
+      <div class="card c-12">
+        <h2>How a signal becomes a conversation</h2>
+        <div class="sub">Same steps for every agent. Only the detection rules differ.</div>
+        <div class="flow">
+          <div class="node"><b>1 Detect</b><span>Agent scans public sources weekly and records a proof link.</span></div>
+          <div class="node"><b>2 Qualify</b><span>US company, 1,000 to 5,000 employees, ICP fit checked.</span></div>
+          <div class="node"><b>3 Name champion</b><span>Director or VP in the same organization.</span></div>
+          <div class="node"><b>4 Approve</b><span>You review the proof, the champion, and the target.</span></div>
+          <div class="node"><b>5 Research</b><span>Achievements, culture interest, return on wellbeing.</span></div>
+          <div class="node"><b>6 Draft</b><span>A personal message per person, saved as a paused draft.</span></div>
+          <div class="node"><b>7 Send</b><span>You launch from Lemlist. Champion first.</span></div>
+          <div class="node"><b>8 Learn</b><span>Replies, tests, and results feed back into each agent.</span></div>
+        </div>
+      </div>
+      <div class="card c-12">
+        <h2>Optional research, after approval</h2>
+        <div class="sub">Helps write the message. Never decides whether an account qualifies.</div>
+        <div class="flow">
+          <div class="node"><b>Culture titles</b><span>Same company roles such as director of wellbeing or culture.</span></div>
+          <div class="node"><b>Achievements</b><span>Public milestones of the target.</span></div>
+          <div class="node"><b>Culture interest</b><span>Public statements on culture or wellbeing.</span></div>
+          <div class="node"><b>Return on wellbeing</b><span>For CFOs: how they measure return on people programs.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ASK -->
+    <section id="v-ask" hidden>
+      <div class="card">
+        <h2>Ask about the system</h2>
+        <div class="sub">Answers use this page's rules and the current queue, with the viewer's own Claude access.</div>
+        <textarea id="q" placeholder="For example: Which agents are live, and what does Baxter need to move forward?"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button id="ask" class="btn go">Ask</button><span id="ask-msg" class="msg"></span></div>
+        <div id="answer" class="answer" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="tip" class="tip" hidden></div>
+
+<script>
+(async () => {
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const DAY = 86400000, NOW = Date.now();
+  // ---- Configure for your company ----
+  const CONFIG = { company: "Your Company", sender: "Your Name", pitch: "helps employers measure and act on workforce wellbeing." };
+
+  // ---- Demo mode: sample data, used when the page runs outside its live workspace ----
+  const DEMO_ACCOUNTS = [
+ {
+  "company": "Northwind Logistics",
+  "state": "TX",
+  "employees": 3200,
+  "industry": "Logistics",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Business Disruption",
+    "detail": "Announced restructuring of regional operations",
+    "found": new Date(NOW - 8*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Executive Accountability",
+    "detail": "CEO named workforce health a board-level priority",
+    "found": new Date(NOW - 11*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Maya Reyes",
+   "title": "Chief People Officer"
+  },
+  "status": "",
+  "champion": {
+   "name": "Daniel Brooks",
+   "title": "Director of Benefits",
+   "confirmed": false,
+   "introRequested": false,
+   "responded": false,
+   "connection": "2nd-degree via Sales Navigator"
+  },
+  "id": "a0"
+ },
+ {
+  "company": "Brightline Health Systems",
+  "state": "OH",
+  "employees": 4100,
+  "industry": "Healthcare",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Trigger Event",
+    "detail": "Acquired a competitor, merging two workforces",
+    "found": new Date(NOW - 66*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Leadership Change",
+    "detail": "New Chief People Officer appointed",
+    "found": new Date(NOW - 29*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Priya Nair",
+   "title": "Chief People Officer"
+  },
+  "status": "",
+  "champion": {
+   "name": "Marcus Cole",
+   "title": "Director of Benefits",
+   "confirmed": true,
+   "introRequested": false,
+   "responded": false,
+   "connection": "2nd-degree via Sales Navigator"
+  },
+  "id": "a1"
+ },
+ {
+  "company": "Cobalt Retail Group",
+  "state": "GA",
+  "employees": 2700,
+  "industry": "Retail",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Executive Accountability",
+    "detail": "CEO named workforce health a board-level priority",
+    "found": new Date(NOW - 55*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Elena Ward",
+   "title": "Chief People Officer"
+  },
+  "status": "approved",
+  "champion": {
+   "name": "Jordan Patel",
+   "title": "Director of Benefits",
+   "confirmed": true,
+   "introRequested": true,
+   "responded": false,
+   "connection": "2nd-degree via Sales Navigator"
+  },
+  "researchedAt": new Date(NOW - 3*DAY).toISOString().slice(0, 10),
+  "id": "a2"
+ },
+ {
+  "company": "Harbor Point Manufacturing",
+  "state": "MI",
+  "employees": 1900,
+  "industry": "Manufacturing",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Workforce Pressure",
+    "detail": "Glassdoor rating fell below 3.5 with burnout themes",
+    "found": new Date(NOW - 72*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Aisha Kim",
+   "title": "Chief People Officer"
+  },
+  "status": "",
+  "id": "a3"
+ },
+ {
+  "company": "Summit Contact Solutions",
+  "state": "AZ",
+  "employees": 3500,
+  "industry": "Contact centers",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Leadership Change",
+    "detail": "New Chief People Officer appointed",
+    "found": new Date(NOW - 17*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Trigger Event",
+    "detail": "Acquired a competitor, merging two workforces",
+    "found": new Date(NOW - 30*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Tom Lopez",
+   "title": "Chief People Officer"
+  },
+  "status": "rejected",
+  "champion": {
+   "name": "Grace Fischer",
+   "title": "Director of Benefits",
+   "confirmed": true,
+   "introRequested": false,
+   "responded": false,
+   "connection": "2nd-degree via Sales Navigator"
+  },
+  "notes": "Outside target region",
+  "id": "a4"
+ },
+ {
+  "company": "Lumen Ridge Software",
+  "state": "WA",
+  "employees": 1400,
+  "industry": "Technology",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Trigger Event",
+    "detail": "Acquired a competitor, merging two workforces",
+    "found": new Date(NOW - 30*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Executive Accountability",
+    "detail": "CEO named workforce health a board-level priority",
+    "found": new Date(NOW - 7*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Leadership Change",
+    "detail": "New Chief People Officer appointed",
+    "found": new Date(NOW - 73*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Leo Grant",
+   "title": "Chief People Officer"
+  },
+  "status": "approved",
+  "champion": {
+   "name": "Nina Shah",
+   "title": "VP, Total Rewards",
+   "confirmed": true,
+   "introRequested": true,
+   "responded": true,
+   "connection": "2nd-degree via Sales Navigator"
+  },
+  "researchedAt": new Date(NOW - 3*DAY).toISOString().slice(0, 10),
+  "draftedAt": new Date(NOW - 2*DAY).toISOString().slice(0, 10),
+  "sentAt": new Date(NOW - 1*DAY).toISOString().slice(0, 10),
+  "repliedAt": new Date(NOW - 0*DAY).toISOString().slice(0, 10),
+  "id": "a5"
+ },
+ {
+  "company": "Evergreen Foods Co.",
+  "state": "OR",
+  "employees": 2300,
+  "industry": "Food production",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Executive Accountability",
+    "detail": "CEO named workforce health a board-level priority",
+    "found": new Date(NOW - 71*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Business Disruption",
+    "detail": "Announced restructuring of regional operations",
+    "found": new Date(NOW - 17*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Ravi Moore",
+   "title": "Chief People Officer"
+  },
+  "status": "",
+  "champion": {
+   "name": "Sofia Diaz",
+   "title": "Director of Occupational Health",
+   "confirmed": false,
+   "introRequested": false,
+   "responded": false,
+   "connection": "2nd-degree via Sales Navigator"
+  },
+  "id": "a6"
+ },
+ {
+  "company": "Atlas Freight Partners",
+  "state": "IL",
+  "employees": 4600,
+  "industry": "Logistics",
+  "icp": "in",
+  "signals": [
+   {
+    "type": "Signal Combination",
+    "detail": "Two or more signals in 30 days",
+    "found": new Date(NOW - 76*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Business Disruption",
+    "detail": "Announced restructuring of regional operations",
+    "found": new Date(NOW - 75*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   },
+   {
+    "type": "Workforce Pressure",
+    "detail": "Glassdoor rating fell below 3.5 with burnout themes",
+    "found": new Date(NOW - 26*DAY).toISOString().slice(0, 10),
+    "proof": "https://example.com/proof"
+   }
+  ],
+  "target": {
+   "name": "Owen Hale",
+   "title": "Chief People Officer"
+  },
+  "status": "approved",
+  "researchedAt": new Date(NOW - 3*DAY).toISOString().slice(0, 10),
+  "draftedAt": new Date(NOW - 2*DAY).toISOString().slice(0, 10),
+  "id": "a7"
+ }
+];
+  const DEMO_CONTACTS = [
+ {
+  "company": "Northwind Logistics",
+  "name": "Maya Reyes",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c0"
+ },
+ {
+  "company": "Northwind Logistics",
+  "name": "Daniel Brooks",
+  "title": "Director of Benefits",
+  "role_group": "Champion",
+  "role_type": "Champion",
+  "email_on_file": false,
+  "linkedin_url": "https://www.linkedin.com/",
+  "id": "c1"
+ },
+ {
+  "company": "Brightline Health Systems",
+  "name": "Priya Nair",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c2"
+ },
+ {
+  "company": "Brightline Health Systems",
+  "name": "Marcus Cole",
+  "title": "Director of Benefits",
+  "role_group": "Champion",
+  "role_type": "Champion",
+  "email_on_file": false,
+  "linkedin_url": "https://www.linkedin.com/",
+  "id": "c3"
+ },
+ {
+  "company": "Cobalt Retail Group",
+  "name": "Elena Ward",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c4"
+ },
+ {
+  "company": "Cobalt Retail Group",
+  "name": "Jordan Patel",
+  "title": "Director of Benefits",
+  "role_group": "Champion",
+  "role_type": "Champion",
+  "email_on_file": false,
+  "linkedin_url": "https://www.linkedin.com/",
+  "id": "c5"
+ },
+ {
+  "company": "Harbor Point Manufacturing",
+  "name": "Aisha Kim",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c6"
+ },
+ {
+  "company": "Summit Contact Solutions",
+  "name": "Tom Lopez",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c7"
+ },
+ {
+  "company": "Summit Contact Solutions",
+  "name": "Grace Fischer",
+  "title": "Director of Benefits",
+  "role_group": "Champion",
+  "role_type": "Champion",
+  "email_on_file": false,
+  "linkedin_url": "https://www.linkedin.com/",
+  "id": "c8"
+ },
+ {
+  "company": "Lumen Ridge Software",
+  "name": "Leo Grant",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c9"
+ },
+ {
+  "company": "Lumen Ridge Software",
+  "name": "Nina Shah",
+  "title": "VP, Total Rewards",
+  "role_group": "Champion",
+  "role_type": "Champion",
+  "email_on_file": false,
+  "linkedin_url": "https://www.linkedin.com/",
+  "id": "c10"
+ },
+ {
+  "company": "Evergreen Foods Co.",
+  "name": "Ravi Moore",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c11"
+ },
+ {
+  "company": "Evergreen Foods Co.",
+  "name": "Sofia Diaz",
+  "title": "Director of Occupational Health",
+  "role_group": "Champion",
+  "role_type": "Champion",
+  "email_on_file": false,
+  "linkedin_url": "https://www.linkedin.com/",
+  "id": "c12"
+ },
+ {
+  "company": "Atlas Freight Partners",
+  "name": "Owen Hale",
+  "title": "Chief People Officer",
+  "role_group": "Decision maker",
+  "role_type": "Decision maker",
+  "email_on_file": false,
+  "id": "c13"
+ }
+];
+  const DEMO_CAMPAIGN = { status: "draft", approved: false, entries: [
+ {
+  "company": "Northwind Logistics",
+  "state": "TX",
+  "employees": 3200,
+  "icp": "ICP fit",
+  "signals": [
+   "Announced restructuring of regional operations",
+   "CEO named workforce health a board-level priority"
+  ],
+  "contacts": [
+   {
+    "company": "Northwind Logistics",
+    "name": "Maya Reyes",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   },
+   {
+    "company": "Northwind Logistics",
+    "name": "Daniel Brooks",
+    "title": "Director of Benefits",
+    "role_group": "Champion",
+    "role_type": "Champion",
+    "email_on_file": false,
+    "linkedin_url": "https://www.linkedin.com/"
+   }
+  ]
+ },
+ {
+  "company": "Brightline Health Systems",
+  "state": "OH",
+  "employees": 4100,
+  "icp": "ICP fit",
+  "signals": [
+   "Acquired a competitor, merging two workforces",
+   "New Chief People Officer appointed"
+  ],
+  "contacts": [
+   {
+    "company": "Brightline Health Systems",
+    "name": "Priya Nair",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   },
+   {
+    "company": "Brightline Health Systems",
+    "name": "Marcus Cole",
+    "title": "Director of Benefits",
+    "role_group": "Champion",
+    "role_type": "Champion",
+    "email_on_file": false,
+    "linkedin_url": "https://www.linkedin.com/"
+   }
+  ]
+ },
+ {
+  "company": "Cobalt Retail Group",
+  "state": "GA",
+  "employees": 2700,
+  "icp": "ICP fit",
+  "signals": [
+   "CEO named workforce health a board-level priority"
+  ],
+  "contacts": [
+   {
+    "company": "Cobalt Retail Group",
+    "name": "Elena Ward",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   },
+   {
+    "company": "Cobalt Retail Group",
+    "name": "Jordan Patel",
+    "title": "Director of Benefits",
+    "role_group": "Champion",
+    "role_type": "Champion",
+    "email_on_file": false,
+    "linkedin_url": "https://www.linkedin.com/"
+   }
+  ]
+ },
+ {
+  "company": "Harbor Point Manufacturing",
+  "state": "MI",
+  "employees": 1900,
+  "icp": "ICP fit",
+  "signals": [
+   "Glassdoor rating fell below 3.5 with burnout themes"
+  ],
+  "contacts": [
+   {
+    "company": "Harbor Point Manufacturing",
+    "name": "Aisha Kim",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   }
+  ]
+ },
+ {
+  "company": "Summit Contact Solutions",
+  "state": "AZ",
+  "employees": 3500,
+  "icp": "ICP fit",
+  "signals": [
+   "New Chief People Officer appointed",
+   "Acquired a competitor, merging two workforces"
+  ],
+  "contacts": [
+   {
+    "company": "Summit Contact Solutions",
+    "name": "Tom Lopez",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   },
+   {
+    "company": "Summit Contact Solutions",
+    "name": "Grace Fischer",
+    "title": "Director of Benefits",
+    "role_group": "Champion",
+    "role_type": "Champion",
+    "email_on_file": false,
+    "linkedin_url": "https://www.linkedin.com/"
+   }
+  ]
+ },
+ {
+  "company": "Lumen Ridge Software",
+  "state": "WA",
+  "employees": 1400,
+  "icp": "ICP fit",
+  "signals": [
+   "Acquired a competitor, merging two workforces",
+   "CEO named workforce health a board-level priority",
+   "New Chief People Officer appointed"
+  ],
+  "contacts": [
+   {
+    "company": "Lumen Ridge Software",
+    "name": "Leo Grant",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   },
+   {
+    "company": "Lumen Ridge Software",
+    "name": "Nina Shah",
+    "title": "VP, Total Rewards",
+    "role_group": "Champion",
+    "role_type": "Champion",
+    "email_on_file": false,
+    "linkedin_url": "https://www.linkedin.com/"
+   }
+  ]
+ },
+ {
+  "company": "Evergreen Foods Co.",
+  "state": "OR",
+  "employees": 2300,
+  "icp": "ICP fit",
+  "signals": [
+   "CEO named workforce health a board-level priority",
+   "Announced restructuring of regional operations"
+  ],
+  "contacts": [
+   {
+    "company": "Evergreen Foods Co.",
+    "name": "Ravi Moore",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   },
+   {
+    "company": "Evergreen Foods Co.",
+    "name": "Sofia Diaz",
+    "title": "Director of Occupational Health",
+    "role_group": "Champion",
+    "role_type": "Champion",
+    "email_on_file": false,
+    "linkedin_url": "https://www.linkedin.com/"
+   }
+  ]
+ },
+ {
+  "company": "Atlas Freight Partners",
+  "state": "IL",
+  "employees": 4600,
+  "icp": "ICP fit",
+  "signals": [
+   "Two or more signals in 30 days",
+   "Announced restructuring of regional operations",
+   "Glassdoor rating fell below 3.5 with burnout themes"
+  ],
+  "contacts": [
+   {
+    "company": "Atlas Freight Partners",
+    "name": "Owen Hale",
+    "title": "Chief People Officer",
+    "role_group": "Decision maker",
+    "role_type": "Decision maker",
+    "email_on_file": false
+   }
+  ]
+ }
+] };
+
+  const C = { blue: "#4C8DFF", green: "#34C38F", yellow: "#F2C94C", orange: "#F2994A", line: "#262e38", muted: "#8b96a5", faint: "#5b6575", panel2: "#1c232c" };
+  const AGENTS = [
+    "Leadership Change","Workforce Pressure","Business Disruption","New Investment","Cost Pressure",
+    "Measurement Push","Executive Accountability","Employee Listening","Buying Activity","Trigger Event","Signal Combination"
+  ];
+  const LIVE = new Set(AGENTS);
+  const RULES = {
+    "Workforce Pressure": { search: "Turnover, burnout, engagement decline, staffing shortages, safety issues", where: "Earnings calls, Glassdoor, leadership LinkedIn posts, press releases", titles: "CHRO, Chief People Officer, VP Talent, VP HR, Benefits Manager", apollo: "Glassdoor rating under 3.5; public turnover complaints" },
+    "Business Disruption": { search: "Layoffs, restructuring, M&A, rapid growth, RTO mandate, reorganization", where: "Crunchbase, TechCrunch, LinkedIn, press releases, SEC filings", titles: "CFO, Chief People Officer, VP Operations, CHRO", apollo: "Layoffs, M&A, or over 20% workforce expansion" },
+    "New Investment": { search: "Newly launched or announced wellbeing, benefits, or EX initiative", where: "Press releases, CEO LinkedIn, HR vendor pages, benefits blogs", titles: "CFO, CHRO, Chief People Officer, VP Benefits, Director of Employee Experience", apollo: "Recent HR tech investments or vendor partnerships" },
+    "Cost Pressure": { search: "Rising healthcare or benefits costs in earnings calls and annual reports", where: "SEC EDGAR transcripts, annual reports, CFO interviews, investor letters", titles: "CFO, Chief People Officer, VP Benefits, HR Business Partner", apollo: "Public benefit cost disclosure; Finance, Pharma, Tech" },
+    "Measurement Push": { search: "HR analytics, people analytics, talent measurement, org health metrics", where: "Procurement RFPs, HR leader LinkedIn posts, HR conferences, job postings", titles: "Chief People Officer, Chief Analytics Officer, VP People Analytics, CHRO", apollo: "Open HR analyst or people analytics roles" },
+    "Executive Accountability": { search: "Executive bonuses or goals tied to retention, engagement, safety, or EX", where: "Proxy statements (SEC), investor letters, job postings", titles: "CEO, CFO, CHRO, COO", apollo: "S&P 500 firms with public people-outcome goals" },
+    "Employee Listening": { search: "Recent employee or pulse surveys, listening programs", where: "Careers page, leadership LinkedIn, benefits sites, press releases", titles: "CHRO, Chief People Officer, VP Employee Experience, VP Internal Communications", apollo: "Careers page mentions of survey, listening, or voice" },
+    "Buying Activity": { search: "Procurement or hiring for HR tech, people analytics, org health, workforce management", where: "RFP databases, LinkedIn job postings, G2, Capterra, career pages", titles: "Director of HR Technology, VP Benefits, VP Procurement, Chief People Officer", apollo: "Hiring for HR tech roles; recent software partnerships" },
+    "Trigger Event": { search: "Labor disputes, Glassdoor scandal, failed engagement initiative, high-profile turnover, unionization, reputational issue", where: "Glassdoor, LinkedIn (executive exits), news, TrustRadius", titles: "CHRO, CEO, Chief People Officer, CFO", apollo: "Glassdoor decline, unionization news, recent senior departures" },
+    "Signal Combination": { search: "Company surfaced by two or more agents in the same week", where: "Derived from the other ten agents, not a separate web search", titles: "Start with CHRO or Chief People Officer", apollo: "Multi-signal companies are the highest-intent priority" },
+  };
+  let docs = [], contacts = [], isOwner = false;
+
+  const cap = window.claude;
+  const db = cap ? await cap.use("db") : null;
+  const user = cap ? await cap.use("user") : null;
+  const mcp = cap ? await cap.use("mcp") : null;
+  try { isOwner = user ? !!(await user.isOwner()) : false; } catch (_) {}
+
+  // Tabs
+  const titles = { command: "Command", agents: "Agents", queue: "Approval queue", outreach: "Outreach contacts", signals: "Signal results", campaign: "Signal campaign", champions: "Champions", method: "Method", ask: "Ask" };
+  document.querySelectorAll("nav.rail button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("nav.rail button").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+    Object.keys(titles).forEach(k => $("v-" + k).hidden = (k !== b.dataset.tab));
+    $("title").textContent = titles[b.dataset.tab];
+  }));
+
+  // Tooltip (hover layer)
+  const tip = $("tip");
+  document.addEventListener("mousemove", e => {
+    const el = e.target.closest("[data-tip]");
+    if (!el) { tip.hidden = true; return; }
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    tip.style.left = Math.min(e.clientX + 12, window.innerWidth - 300) + "px";
+    tip.style.top = (e.clientY + 14) + "px";
+  });
+
+  const sigs = a => Array.isArray(a.signals) ? a.signals : [];
+  const tm = s => s ? Date.parse(s) : NaN;
+  const firstFound = a => { const xs = sigs(a).map(s => tm(s.found)).filter(x => !isNaN(x)); return xs.length ? Math.min(...xs) : NOW; };
+  const days = ms => Math.max(0, Math.floor((NOW - ms) / DAY));
+  const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+  const text = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; };
+
+  function champState(a) {
+    if (!a.champion) return 0;
+    if (a.champion.responded) return 4;
+    if (a.champion.introRequested) return 3;
+    return a.champion.confirmed ? 2 : 1;
+  }
+  const STEPS = ["Identified", "Verified", "Intro requested", "Responded"];
+
+  function stepper(state) {
+    const w = 260, h = 46, gap = w / 3;
+    const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img", "aria-label": "Champion path" });
+    for (let i = 0; i < 3; i++) el("line", { x1: i*gap+8, y1: 12, x2: (i+1)*gap-8, y2: 12, stroke: i < state ? C.green : C.line, "stroke-width": 2 }, svg);
+    for (let i = 0; i < 4; i++) {
+      const on = i < state;
+      el("circle", { cx: i*gap+8, cy: 12, r: 7, fill: on ? C.green : C.panel2, stroke: on ? C.green : C.faint, "stroke-width": 1.5, "data-tip": STEPS[i] + (on ? " (done)" : "") }, svg);
+      text(svg, i*gap+8, 34, STEPS[i], { "text-anchor": i === 0 ? "start" : i === 3 ? "end" : "middle", style: "font-size:9px" });
+    }
+    return svg.outerHTML;
+  }
+
+  function statusChip(st) {
+    return st === "approved" ? '<span class="tag live">Approved</span>' : st === "rejected" ? '<span class="tag">Rejected</span>' : '<span class="tag pend">Awaiting</span>';
+  }
+
+  function render() {
+    const pending = docs.filter(a => a.status !== "approved" && a.status !== "rejected");
+    const approved = docs.filter(a => a.status === "approved");
+    const rejected = docs.filter(a => a.status === "rejected");
+    const allSigs = docs.flatMap(a => sigs(a).map(s => ({ ...s, company: a.company, acct: a })));
+    $("s-live").textContent = LIVE.size;
+    $("s-signals").textContent = allSigs.length;
+    $("s-accounts").textContent = docs.length;
+    $("s-pending").textContent = pending.length;
+    $("s-approved").textContent = approved.length;
+    $("s-rejected").textContent = rejected.length;
+
+    // Donut: agent readiness
+    const d = $("donut"); d.innerHTML = "";
+    const R = 70, circ = 2 * Math.PI * R, liveFrac = LIVE.size / AGENTS.length;
+    el("circle", { cx: 100, cy: 100, r: R, fill: "none", stroke: C.line, "stroke-width": 22 }, d);
+    el("circle", { cx: 100, cy: 100, r: R, fill: "none", stroke: C.green, "stroke-width": 22, "stroke-dasharray": `${(circ*liveFrac).toFixed(1)} ${circ.toFixed(1)}`, transform: "rotate(-90 100 100)", "data-tip": `${LIVE.size} of ${AGENTS.length} agents live` }, d);
+    text(d, 100, 96, `${LIVE.size}/${AGENTS.length}`, { "text-anchor": "middle", class: "ink", style: "font-size:26px;font-weight:600;fill:#e6edf3" });
+    text(d, 100, 118, "agents live", { "text-anchor": "middle", style: "font-size:11px" });
+
+    // Funnel: pipeline stages as centered bars
+    const stages = [
+      ["Detected", docs.length, C.blue], ["ICP checked", docs.filter(a => a.icp).length, C.blue],
+      ["Champion named", docs.filter(a => a.champion).length, C.blue], ["Awaiting approval", pending.length, C.yellow],
+      ["Approved", approved.length, C.green], ["Researched", docs.filter(a => a.researchedAt).length, C.blue],
+      ["Drafted", docs.filter(a => a.draftedAt).length, C.blue], ["Sent", docs.filter(a => a.sentAt).length, C.blue],
+      ["Replied", docs.filter(a => a.repliedAt).length, C.green]
+    ];
+    const f = $("funnel"); f.innerHTML = "";
+    const W = 640, rowH = 30, LW = 150, RW = 40, maxC = Math.max(1, ...stages.map(s => s[1]));
+    f.setAttribute("viewBox", `0 0 ${W} ${stages.length*rowH + 4}`); f.setAttribute("height", stages.length*rowH + 4);
+    stages.forEach((s, i) => {
+      const y = i*rowH + 4, bw = Math.max(0, (W - LW - RW) * s[1] / maxC);
+      text(f, 0, y + 15, s[0], { style: "font-size:11px" });
+      el("rect", { x: LW, y: y + 4, width: Math.max(bw, 0), height: 16, rx: 4, fill: s[1] ? s[2] : C.line, "data-tip": `${s[0]}: ${s[1]}` }, f);
+      text(f, W - 4, y + 16, String(s[1]), { "text-anchor": "end", class: "ink", style: "font-size:12px;font-weight:600;fill:#e6edf3" });
+    });
+
+    // Timeline: lanes per agent over last 90 days
+    const tl = $("timeline"); tl.innerHTML = "";
+    const TW = 1000, LH = 26, TL = 150, TR = 16, top = 22;
+    const H = top + AGENTS.length * LH + 24;
+    tl.setAttribute("viewBox", `0 0 ${TW} ${H}`); tl.setAttribute("height", H);
+    const x = ms => TL + (TW - TL - TR) * Math.min(1, Math.max(0, (ms - (NOW - 90*DAY)) / (90*DAY)));
+    [0, 30, 60, 90].forEach(dd => {
+      const xx = TL + (TW - TL - TR) * (1 - dd/90);
+      el("line", { x1: xx, y1: top - 6, x2: xx, y2: H - 22, stroke: C.line, "stroke-dasharray": "2 4" }, tl);
+      text(tl, xx, H - 6, dd === 0 ? "today" : `${dd}d ago`, { "text-anchor": "middle", style: "font-size:10px" });
+    });
+    AGENTS.forEach((name, i) => {
+      const y = top + i*LH + LH/2;
+      el("line", { x1: TL, y1: y, x2: TW - TR, y2: y, stroke: LIVE.has(name) ? C.line : "#1f262f", "stroke-dasharray": LIVE.has(name) ? "" : "3 4" }, tl);
+      text(tl, 0, y + 4, name, { style: `font-size:11px;fill:${LIVE.has(name) ? "#e6edf3" : C.faint}` });
+    });
+    allSigs.forEach(s => {
+      const i = AGENTS.indexOf(s.type); if (i < 0) return;
+      const ms = tm(s.found); if (isNaN(ms)) return;
+      const y = top + i*LH + LH/2;
+      el("circle", { cx: x(ms), cy: y, r: 6, fill: C.blue, stroke: C.panel2, "stroke-width": 2, "data-tip": `${s.company} · ${s.type} · ${s.detail}` }, tl);
+    });
+    if (!allSigs.length) text(tl, TL + 8, top + LH/2 + 4, "No detections yet. Live lanes fill as agents run.", { style: "font-size:11px;fill:#5b6575" });
+
+    // Queue mini
+    const rq = [...pending].sort((p, q) => firstFound(p) - firstFound(q));
+    $("queue-mini").innerHTML = rq.length ? rq.map(a => {
+      const dd = days(firstFound(a)), late = dd > 7, pct = Math.min(100, dd / 14 * 100);
+      return `<div style="display:grid;grid-template-columns:140px 1fr 70px;gap:10px;align-items:center;margin:9px 0;font-size:12px">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.company)}</span>
+        <div style="position:relative;height:10px;background:var(--panel2);border-radius:6px" data-tip="${dd} days waiting">
+          <div style="position:absolute;inset:0 auto 0 0;width:${pct.toFixed(1)}%;background:${late ? C.orange : C.yellow};border-radius:6px"></div>
+          <div style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:${C.orange};opacity:.6"></div>
+        </div>
+        <span style="text-align:right;color:${late ? C.orange : "var(--muted)"};font-variant-numeric:tabular-nums">${dd} days</span></div>`;
+    }).join("") : `<div class="empty">Nothing is waiting for approval.</div>`;
+
+
+    // Approval packets: everything needed to decide, per account
+    const safeUrl = u => /^https?:\/\//i.test(String(u||"")) ? esc(u) : "";
+    const field = (k, v) => `<div style="margin-bottom:8px"><div style="color:var(--faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em">${k}</div><div style="font-size:12.5px;line-height:1.45">${v}</div></div>`;
+    const sec = (title, body) => `<div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0"><div style="font-weight:600;font-size:12px;margin-bottom:8px;color:var(--blue)">${title}</div>${body}</div>`;
+    $("packets").innerHTML = pending.length ? [...pending].sort((p,q)=>firstFound(p)-firstFound(q)).map(a => {
+      const sg = sigs(a);
+      const sigHtml = sg.length ? sg.map(s => field(esc(s.type) + " · " + esc(s.found || ""), `${esc(s.detail || "")}<br>${safeUrl(s.proof) ? `<a href="${safeUrl(s.proof)}" target="_blank" rel="noopener" style="color:var(--blue)">Proof link</a>` : '<span style="color:var(--yellow)">No proof link</span>'}`)).join("") : `<div style="color:var(--faint)">No signal recorded</div>`;
+      const t = a.target || {};
+      const tgtHtml = field("Primary person", `<b>${esc(t.name || "Not identified")}</b>`) + field("Title", esc(t.title || "")) ;
+      const c = a.champion;
+      const chHtml = c ? field("Champion (Director or VP)", `<b>${esc(c.name)}</b> · ${esc(c.title || "")}`) + field("Verified", c.confirmed ? "Yes" : "No, confirm on LinkedIn") + (c.connection ? field("Connection", esc(c.connection)) : "") : field("Champion", '<span style="color:var(--yellow)">None verified yet</span>');
+      const coHtml = field("Company", `<b>${esc(a.company)}</b>`) + field("Employees", a.employees ? Number(a.employees).toLocaleString() : "Unknown") + field("State", esc(a.state || "Unknown")) + field("Industry", esc(a.industry || "")) + field("ICP fit", a.icp === "in" ? "In range (1,000 to 5,000)" : a.icp === "stretch" ? "Stretch (above 5,000 cap)" : esc(a.icp || "Unknown"));
+      const btns = isOwner ? `<button class="btn go" data-act="approved" data-id="${esc(a.id)}">Approve</button> <button class="btn stop" data-act="rejected" data-id="${esc(a.id)}">Reject</button>` : `<span class="tag">Read only</span>`;
+      return `<div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--panel)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div style="font-size:15px;font-weight:600">${esc(a.company)}</div><div style="display:flex;gap:8px;align-items:center">${btns}</div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+          ${sec("Company", coHtml)}
+          ${sec("Signal and proof", sigHtml)}
+          ${sec("Primary person", tgtHtml)}
+          ${sec("Champion", chHtml)}
+        </div>
+        ${a.notes ? `<div style="margin-top:10px;color:var(--muted);font-size:12px"><b style="color:var(--ink)">Notes:</b> ${esc(a.notes)}</div>` : ""}
+        <div style="margin-top:8px;color:var(--faint);font-size:11px">Not in the packet yet: deep company research, pitch draft and similar examples. These come after you approve (Phase 2 and 3).</div>
+      </div>`;
+    }).join("") : `<div class="empty">No accounts waiting.</div>`;
+
+    // Champion mini: dots per account
+    $("champ-mini").innerHTML = docs.length ? docs.map(a => {
+      const s = champState(a);
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12px">
+        <span><b>${esc(a.company)}</b><br><span style="color:var(--muted)">Target: ${esc(a.target?.name || "not set")}</span></span><span class="tag ${s >= 2 ? "live" : s === 0 ? "" : "pend"}">${s === 0 ? "None named" : STEPS[s-1]}</span></div>`;
+    }).join("") : `<div class="empty">Champions appear once accounts are queued.</div>`;
+
+    // Agents grid
+    $("agent-grid").innerHTML = AGENTS.map(name => {
+      const live = LIVE.has(name);
+      const n = allSigs.filter(s => s.type === name).length;
+      const accts = docs.filter(a => sigs(a).some(s => s.type === name)).length;
+      const bars = Array(8).fill(0);
+      allSigs.filter(s => s.type === name).forEach(s => { const w = Math.floor((NOW - tm(s.found)) / (7*DAY)); if (w >= 0 && w < 8) bars[7-w]++; });
+      const mx = Math.max(1, ...bars);
+      const spark = `<svg viewBox="0 0 160 36" width="100%" height="36" role="img" aria-label="Last 8 weeks">${bars.map((v, i) => {
+        const hgt = v ? Math.max(4, v/mx*30) : 2;
+        return `<rect x="${i*20+3}" y="${36-hgt}" width="14" height="${hgt}" rx="3" fill="${v ? C.green : C.line}" data-tip="${v} signal${v===1?"":"s"} in week ${i+1}"/>`;
+      }).join("")}</svg>`;
+      return `<div class="agent ${live ? "live" : ""}">
+        <div class="top"><span class="name">${esc(name)}</span><span class="tag ${live ? "live" : "pend"}">${live ? "Live · daily" : "Defined"}</span></div>
+        <div class="meta">${live ? `${n ? n + " signal" + (n===1?"":"s") + " · " + accts + " account" + (accts===1?"":"s") : "Running daily, no verified hit yet"}` : `<b>Looks for:</b> ${esc(RULES[name].search)}<br><b>Sources:</b> ${esc(RULES[name].where)}<br><b>Titles:</b> ${esc(RULES[name].titles)}<br><b>Apollo focus:</b> ${esc(RULES[name].apollo)}`}</div>
+        ${spark}
+      </div>`;
+    }).join("");
+
+    // Queue table
+    const safeLink = u => /^https?:\/\//i.test(String(u||"")) ? esc(u) : "";
+    $("queue-body").innerHTML = pending.length ? [...pending].sort((p,q)=>firstFound(p)-firstFound(q)).map(a => {
+      const dd = days(firstFound(a)), late = dd > 7;
+      const sg = sigs(a), s0 = sg[0] || {}, t = a.target || {}, c = a.champion;
+      const btns = isOwner ? `<button class="btn go" data-act="approved" data-id="${esc(a.id)}">Approve</button> <button class="btn stop" data-act="rejected" data-id="${esc(a.id)}">Reject</button>` : `<span class="tag">Read only</span>`;
+      const co = `<b>${esc(a.company)}</b><div style="color:var(--muted);font-size:11px;margin-top:3px">${a.employees ? Number(a.employees).toLocaleString() + " employees" : "size unknown"} · ${esc(a.state || "?")} · ${esc(a.industry || "industry unknown")}</div><span class="tag ${a.icp === "in" ? "live" : "pend"}" style="margin-top:4px">${a.icp === "in" ? "In ICP" : a.icp === "stretch" ? "Stretch" : "ICP unknown"}</span>`;
+      const src = safeLink(s0.proof) ? `<a href="${safeLink(s0.proof)}" target="_blank" rel="noopener" style="color:var(--blue);font-size:11px">Source ↗</a>` : `<span class="tag pend">No source link</span>`;
+      const sigCell = `<b>${esc(s0.type || "")}</b><div style="color:var(--muted);font-size:11px;margin-top:3px;max-width:340px">${esc(s0.detail || "")}</div><div style="margin-top:4px">${src} <span style="color:var(--faint);font-size:11px">found ${esc(s0.found || "unknown")}</span></div>`;
+      const tgt = t.name && t.name !== "Not identified" ? `<b>${esc(t.name)}</b><div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(t.title || "")}</div>` : `<span class="tag pend">Not identified</span><div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(t.title || "")}</div>`;
+      const chp = c ? `<b>${esc(c.name)}</b><div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(c.title || "")}</div><span class="tag ${c.confirmed ? "live" : "pend"}" style="margin-top:4px">${c.confirmed ? "Verified" : "Not verified"}</span>` : `<span class="tag pend">None verified</span>`;
+      const wait = `<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:60px;height:8px;background:var(--panel2);border-radius:5px;position:relative"><div style="position:absolute;inset:0 auto 0 0;width:${Math.min(100,dd/14*100).toFixed(1)}%;background:${late ? C.orange : C.yellow};border-radius:5px"></div></div><span style="font-variant-numeric:tabular-nums">${dd} days</span></div><div style="color:var(--faint);font-size:11px;margin-top:3px">since ${esc(s0.found || "")}</div>`;
+      return `<tr><td style="vertical-align:top">${co}</td><td style="vertical-align:top">${sigCell}</td><td style="vertical-align:top">${tgt}</td><td style="vertical-align:top">${chp}</td><td style="vertical-align:top;min-width:120px">${wait}</td><td style="vertical-align:top">${statusChip(a.status)}</td><td style="text-align:right;vertical-align:top">${btns}</td></tr>`;
+    }).join("") : `<tr><td colspan="7"><div class="empty">Nothing waiting for approval.</div></td></tr>`;
+
+    // Signals: accounts per agent, stacked by decision
+    const bf = $("bars-found"); bf.innerHTML = "";
+    const rowH2 = 24, LW2 = 150, BW = 460;
+    const maxA = Math.max(1, ...AGENTS.map(n => docs.filter(a => sigs(a).some(s => s.type === n)).length));
+    bf.setAttribute("viewBox", `0 0 ${LW2 + BW + 40} ${AGENTS.length*rowH2 + 8}`); bf.setAttribute("height", AGENTS.length*rowH2 + 8);
+    AGENTS.forEach((name, i) => {
+      const y = i*rowH2 + 4;
+      const inA = docs.filter(a => sigs(a).some(s => s.type === name));
+      const ap = inA.filter(a => a.status === "approved").length, rj = inA.filter(a => a.status === "rejected").length, pd = inA.length - ap - rj;
+      text(bf, 0, y + 14, name, { style: `font-size:10.5px;fill:${LIVE.has(name) ? "#e6edf3" : C.faint}` });
+      let xo = LW2;
+      [[pd, C.yellow, "Awaiting"], [ap, C.green, "Approved"], [rj, C.muted, "Rejected"]].forEach(([v, col, lab]) => {
+        if (!v) return; const w = BW * v / maxA;
+        el("rect", { x: xo, y: y + 3, width: w, height: 14, rx: 3, fill: col, stroke: C.panel2, "stroke-width": 2, "data-tip": `${name}: ${v} ${lab.toLowerCase()}` }, bf);
+        xo += w;
+      });
+      if (!inA.length) el("rect", { x: LW2, y: y + 9, width: 2, height: 4, fill: C.faint }, bf);
+      text(bf, xo + 6, y + 14, String(inA.length), { style: "font-size:11px", class: "ink" });
+    });
+
+    // Heat: weekly detections, agent by week
+    const hm = $("heat"); hm.innerHTML = "";
+    const cw = 44, ch = 24, HL = 150, HT = 22;
+    hm.setAttribute("viewBox", `0 0 ${HL + 8*cw + 10} ${HT + AGENTS.length*ch + 4}`); hm.setAttribute("height", HT + AGENTS.length*ch + 4);
+    for (let w = 0; w < 8; w++) text(hm, HL + w*cw + cw/2, 14, `W${w+1}`, { "text-anchor": "middle", style: "font-size:10px" });
+    AGENTS.forEach((name, i) => {
+      const y = HT + i*ch;
+      text(hm, 0, y + 15, name, { style: `font-size:10.5px;fill:${LIVE.has(name) ? "#e6edf3" : C.faint}` });
+      const row = Array(8).fill(0);
+      allSigs.filter(s => s.type === name).forEach(s => { const w = Math.floor((NOW - tm(s.found)) / (7*DAY)); if (w >= 0 && w < 8) row[7-w]++; });
+      row.forEach((v, w) => {
+        const t = Math.min(1, v / 3);
+        const fill = v ? `color-mix(in srgb, ${C.blue} ${Math.round(25 + t*75)}%, #1c232c)` : "#1c232c";
+        el("rect", { x: HL + w*cw + 2, y, width: cw - 4, height: ch - 4, rx: 4, fill, "data-tip": `${name}, week ${w+1}: ${v}` }, hm);
+      });
+    });
+
+    // Champions list
+    $("champ-list").innerHTML = docs.length ? docs.map(a => {
+      const s = champState(a);
+      return `<div style="display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)">
+        <div style="min-width:0"><div style="font-weight:600">${esc(a.company)}</div>
+        <div style="font-size:12.5px;margin-top:3px">Target: <b>${esc(a.target?.name || "not set")}</b> <span style="color:var(--muted)">${esc(a.target?.title || "")}</span></div>
+        <div style="color:var(--muted);font-size:11.5px;margin-top:3px">Champion: ${a.champion ? esc(a.champion.name) + " · " + esc(a.champion.title) : "none named yet"}</div></div>
+        <div style="overflow-x:auto">${stepper(s)}</div></div>`;
+    }).join("") : `<div class="empty">Champions appear once accounts are queued.</div>`;
+  }
+
+  // Outreach contacts: render rows, Enrich button for the owner only
+  function renderContacts() {
+    const body = $("contacts-body");
+    if (!contacts.length) { body.innerHTML = `<tr><td colspan="7"><div class="empty">No outreach contacts yet.</div></td></tr>`; return; }
+    body.innerHTML = contacts.map(c => {
+      const enriched = !!c.linkedin_url;
+      const link = /^https?:\/\//i.test(String(c.linkedin_url || "")) ? `<a href="${esc(c.linkedin_url)}" target="_blank" rel="noopener" style="color:var(--blue)">Open profile ↗</a>` : `<span class="tag pend">Not yet</span>`;
+      const act = isOwner && c.apollo_person_id
+        ? `<button class="btn go" data-enrich="${esc(c.id)}" ${enriched ? "" : ""}>${enriched ? "Re-enrich" : "Enrich"}</button>`
+        : (isOwner ? `<span class="tag pend">No Apollo id</span>` : `<span class="tag">Read only</span>`);
+      return `<tr>
+        <td>${esc(c.company || "")}</td>
+        <td><b>${esc(c.name || "")}</b></td>
+        <td>${esc(c.title || "")}</td>
+        <td>${esc(c.role_type || "")}</td>
+        <td>${link}</td>
+        <td style="color:var(--muted);font-size:11px;max-width:260px">${esc(c.linkedin_status || "")}</td>
+        <td style="text-align:right">${act}</td></tr>`;
+    }).join("");
+    renderGenerator();
+  }
+
+  // ---- Email generator: champion candidates only, one editable draft each ----
+  let genSample = null, genBusy = false;
+  const genState = new Map(); // contact id -> {variant, subject, body, saved, gmail}
+  const isChampionCandidate = c => c.status !== "excluded" && !/decision maker/i.test(c.role_type || "");
+  const championsFor = company => contacts.filter(c => c.company === company && isChampionCandidate(c));
+  function renderGenerator() {
+    const card = $("gen-card");
+    if (card) card.hidden = !isOwner;
+    const sel = $("gen-account");
+    if (!sel) return;
+    sel.onchange = renderGenCards;
+    const companies = [...new Set(contacts.filter(isChampionCandidate).map(c => c.company))];
+    const prev = sel.value;
+    sel.innerHTML = companies.map(c => `<option value="${esc(c)}">${esc(c)} (${championsFor(c).length})</option>`).join("");
+    if (companies.includes(prev)) sel.value = prev;
+    $("gen-all").disabled = !companies.length;
+    renderGenCards();
+  }
+  function renderGenCards() {
+    const list = championsFor($("gen-account")?.value || "");
+    $("gen-out").innerHTML = list.length ? list.map(c => {
+      const g = genState.get(c.id);
+      const variant = g?.variant || $("gen-variant").value;
+      const state = g?.gmail ? `<span class="tag live">Gmail draft created</span>` : g?.saved ? `<span class="tag live">Saved to drafts</span>` : "";
+      const body = g
+        ? `<input data-gsubj="${esc(c.id)}" value="${esc(g.subject)}" aria-label="Subject" style="width:100%;font:inherit;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px;margin-bottom:8px">
+           <textarea data-gbody="${esc(c.id)}" aria-label="Body" style="min-height:160px">${esc(g.body)}</textarea>`
+        : `<div class="msg">No draft yet. Click Generate to create one.</div>`;
+      const btns = `<button class="btn" data-gregen="${esc(c.id)}">${g ? "Regenerate" : "Generate"}</button> <button class="btn" data-gsave="${esc(c.id)}" ${g ? "" : "disabled"}>Save to drafts</button> <button class="btn go" data-ggmail="${esc(c.id)}" ${g && !g.gmail ? "" : "disabled"}>Create Gmail draft</button>`;
+      return `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--panel2)">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><div><b>${esc(c.name || "")}</b> · ${esc(c.title || "")} <span class="tag">Variant ${esc(variant)}</span></div><div>${state}</div></div>
+        ${body}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${btns}</div>
+        <div class="msg" data-gmsg="${esc(c.id)}" style="margin-top:6px"></div>
+      </div>`;
+    }).join("") : `<div class="empty">No champion candidates at this account yet.</div>`;
+  }
+  async function generateDraft(c, variant) {
+    if (!genSample) genSample = cap ? await cap.use("sample") : null;
+    if (!genSample) throw { code: "not_granted" };
+    const acct = docs.find(a => a.company === c.company) || {};
+    const signals = sigs(acct).map(s => s.detail).filter(Boolean).join("; ") || "none recorded";
+    const style = variant === "A"
+      ? "Variant A: question-led. Briefly acknowledge a public fact about the company, then ask one question about how vendors like this are reviewed."
+      : "Variant B: procurement-first. Say you want to follow their process, then ask for the steps and whether they would qualify and recommend a vendor like this.";
+    const prompt = [
+      `Write one short cold email from ${CONFIG.sender} at ${CONFIG.company}. ${CONFIG.company} ${CONFIG.pitch}`,
+      "The goal is to reach a potential champion who can qualify and recommend a vendor. Do not pitch to, or ask for an introduction to, an executive. Ask for their vendor procurement process.",
+      `Use only the facts below. Do not invent awards, numbers, or quotes. Under 110 words. Greet by first name. Sign off: ${CONFIG.sender}, ${CONFIG.company}.`,
+      "Output exactly two lines: SUBJECT: <subject line> then BODY: <email body>.",
+      style,
+      `Company: ${c.company}. Public signal (use only this): ${signals}.`,
+      `Recipient: ${c.name} (${c.title}). Role in the process: ${c.role_type || "unknown"}. Notes: ${c.notes || "none"}.`
+    ].join("\n");
+    const out = await genSample(prompt, { cache: false });
+    const t = String(out?.text || "");
+    const subject = ((t.match(/SUBJECT:\s*(.+)/i) || [])[1] || "").trim();
+    const body = (t.split(/BODY:\s*/i)[1] || "").trim();
+    if (!body) throw { code: "bad_output" };
+    return { variant, subject, body };
+  }
+  // Keep edits to subject and body in memory so Save and Gmail use what the owner sees
+  document.addEventListener("input", e => {
+    const s = e.target.dataset?.gsubj, b = e.target.dataset?.gbody, id = s || b;
+    const g = id && genState.get(id);
+    if (!g) return;
+    if (s) g.subject = e.target.value; else g.body = e.target.value;
+  });
+  document.addEventListener("click", async e => {
+    const t = e.target.closest("button[data-gregen],button[data-gsave],button[data-ggmail],#gen-all");
+    if (!t || genBusy || !isOwner || !db) return;
+    const msg = $("gen-msg");
+    if (t.id === "gen-all") {
+      const list = championsFor($("gen-account").value);
+      if (!list.length) return;
+      if (!confirm(`Generate ${list.length} draft${list.length === 1 ? "" : "s"} with Claude? Nothing is sent.`)) return;
+      genBusy = true; msg.textContent = "Generating...";
+      try {
+        for (const c of list) {
+          msg.textContent = `Generating for ${c.name}...`;
+          genState.set(c.id, await generateDraft(c, $("gen-variant").value));
+          renderGenCards();
+        }
+        msg.textContent = "Drafts ready. Edit each one, then save it or create a Gmail draft.";
+      } catch (err) { msg.textContent = "Generation stopped: " + (err?.code || "try again"); }
+      finally { genBusy = false; }
+      return;
+    }
+    const id = t.dataset.gregen || t.dataset.gsave || t.dataset.ggmail;
+    const c = contacts.find(x => x.id === id);
+    const row = document.querySelector(`[data-gmsg="${id}"]`);
+    if (!c) return;
+    genBusy = true;
+    try {
+      if (t.dataset.gregen) {
+        if (genState.has(id) && !confirm(`Replace the current draft for ${c.name}? Your edits will be lost.`)) return;
+        if (row) row.textContent = "Generating...";
+        genState.set(id, await generateDraft(c, $("gen-variant").value));
+        renderGenCards();
+      } else {
+        const g = genState.get(id);
+        if (!g) return;
+        const record = { contact_id: id, company: c.company, variant: g.variant, subject: g.subject, body: g.body, source: "email generator", generated_at: new Date().toISOString() };
+        if (t.dataset.gsave) {
+          await db.collection("drafts").doc(`${id}-${g.variant}-${Date.now()}`).set({ ...record, status: "pending_review", gmail_draft_id: null });
+          genState.set(id, { ...g, saved: true });
+        } else {
+          const res = await mcp.callTool("Gmail", "create_draft", { subject: g.subject, body: g.body });
+          const gid = res.payload?.id || null;
+          await db.collection("drafts").doc(`${id}-${g.variant}-${Date.now()}`).set({ ...record, status: "gmail_draft_created", gmail_draft_id: gid });
+          genState.set(id, { ...g, gmail: true, saved: true });
+        }
+        renderGenCards();
+      }
+    } catch (err) {
+      const code = err?.code;
+      if (row) row.textContent = code === "approval_required" ? "Approval needed. Click again to allow this step."
+        : code === "needs_reauth" || code === "server_not_connected" ? "Gmail is not connected for this view. Reconnect Gmail in Claude Settings."
+        : code === "bad_output" ? "The draft came back empty. Click Regenerate."
+        : "That step did not complete. Nothing else was changed.";
+    } finally { genBusy = false; }
+  });
+
+  // Enrich: one contact per click, only on the owner's explicit gesture
+  let enriching = false;
+  document.addEventListener("click", async e => {
+    const btn = e.target.closest("button[data-enrich]");
+    if (!btn || enriching || !db) return;
+    const id = btn.dataset.enrich;
+    const c = contacts.find(x => x.id === id);
+    if (!c || !c.apollo_person_id) return;
+    if (!confirm(`Enrich ${c.name || "this contact"}? This uses one Apollo credit. Only the name, title and LinkedIn URL are stored.`)) return;
+    enriching = true;
+    const msg = $("enrich-msg");
+    msg.textContent = `Enriching ${c.name || "contact"}...`;
+    document.querySelectorAll("button[data-enrich]").forEach(b => b.disabled = true);
+    try {
+      if (!mcp) throw { code: "not_granted" };
+      const res = await mcp.callTool("Apollo_io", "apollo_people_bulk_match", {
+        details: [{ id: c.apollo_person_id }],
+        reveal_personal_emails: false,
+        reveal_phone_number: false,
+        run_waterfall_email: false,
+        run_waterfall_phone: false
+      });
+      const match = (res.payload?.matches || [])[0];
+      if (!match || !match.linkedin_url) {
+        msg.textContent = `Apollo did not return a LinkedIn profile for ${c.name || "this contact"}. Nothing was changed.`;
+      } else {
+        const fullName = [match.first_name, match.last_name].filter(Boolean).join(" ") || c.name;
+        await db.collection("contacts").doc(id).update({
+          name: fullName,
+          title: match.title || c.title || "",
+          linkedin_url: match.linkedin_url,
+          linkedin_status: "enriched via Apollo on owner click (name, title, LinkedIn only)",
+          enrichedAt: new Date().toISOString()
+        });
+        msg.textContent = `Saved ${fullName}.`;
+      }
+    } catch (err) {
+      const code = err?.code;
+      msg.textContent = code === "needs_reauth" || code === "server_not_connected"
+        ? "Apollo is not connected for this view. Reconnect Apollo in Claude Settings, then try again."
+        : code === "approval_required"
+        ? "Apollo asked for approval. Click Enrich again to allow this one contact."
+        : code === "not_in_manifest" || code === "not_granted"
+        ? "This view is not allowed to call Apollo. Allow the Apollo connector for this page, then try again."
+        : "Enrichment did not complete. Nothing was changed; try again later.";
+    } finally {
+      enriching = false;
+      document.querySelectorAll("button[data-enrich]").forEach(b => b.disabled = false);
+    }
+  });
+
+  // Approval writes
+  let busy = false;
+  document.addEventListener("click", async e => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn || busy || !db) return;
+    busy = true; const id = btn.dataset.id, status = btn.dataset.act;
+    document.querySelectorAll("button[data-act]").forEach(b => b.disabled = true);
+    $("queue-msg").textContent = "Saving...";
+    try {
+      await db.collection("accounts").doc(id).update({ status, decidedAt: new Date().toISOString() });
+      $("queue-msg").textContent = status === "approved" ? "Approved. Queued for deep research." : "Rejected.";
+    } catch (err) { $("queue-msg").textContent = "Not saved: " + (err?.message || "try again"); }
+    finally { busy = false; document.querySelectorAll("button[data-act]").forEach(b => b.disabled = false); }
+  });
+
+  if (db) {
+    db.collection("accounts").onSnapshot(snap => {
+      docs = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => { $("queue-msg").textContent = "Could not load: " + (err?.message || "unavailable"); });
+    db.collection("contacts").onSnapshot(snap => {
+      contacts = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
+      renderContacts();
+    }, err => { $("enrich-msg").textContent = "Could not load contacts: " + (err?.message || "unavailable"); });
+  } else { docs = DEMO_ACCOUNTS; contacts = DEMO_CONTACTS; $("queue-msg").textContent = "Demo mode: showing sample data."; render(); renderContacts(); }
+
+  // Signal campaign: one document, read-only list plus owner-click enrich and CSV export
+  let campaign = null;
+  function renderCampaign() {
+    const body = $("camp-body");
+    if (!body) return;
+    if (!campaign) { body.innerHTML = '<div class="empty">The campaign has not loaded yet, or it does not exist in this view.</div>'; return; }
+    const entries = campaign.entries || [];
+    const total = entries.reduce((n, e) => n + (e.contacts || []).length, 0);
+    body.innerHTML = `<div class="msg" style="margin-bottom:8px">${entries.length} accounts · ${total} contacts · status: ${esc(campaign.status || "draft")} · approved: ${campaign.approved ? "yes" : "no"}</div>` + entries.map((e, i) => `
+      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--panel2)">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(e.company)}</b><span class="msg">${esc(e.state || "")} · ${e.employees ? Number(e.employees).toLocaleString() : "?"} employees · ${esc(e.icp || "")}</span></div>
+        <div class="msg" style="margin:4px 0 8px">${(e.signals || []).map(esc).join("; ")}</div>
+        ${e.note ? `<div class="msg" style="margin-bottom:8px">${esc(e.note)}</div>` : ""}
+        <div class="tablewrap"><table><thead><tr><th>Name</th><th>Title</th><th>Role</th><th>Email on file</th><th>LinkedIn</th><th></th></tr></thead><tbody>${(e.contacts || []).map((c, j) => {
+          const link = /^https?:\/\//i.test(String(c.linkedin_url || "")) ? `<a href="${esc(c.linkedin_url)}" target="_blank" rel="noopener" style="color:var(--blue)">Open ↗</a>` : `<span class="tag pend">Not yet</span>`;
+          const act = isOwner && c.apollo_person_id ? `<button class="btn go" data-camp-enrich="${i}:${j}">${c.linkedin_url ? "Re-enrich" : "Enrich"}</button>` : "";
+          return `<tr><td><b>${esc(c.name || "")}</b>${c.note ? `<div class="msg">${esc(c.note)}</div>` : ""}</td><td>${esc(c.title || "")}</td><td>${esc(c.role_group || "")}</td><td>${c.email_on_file ? "Yes" : "No"}</td><td>${link}</td><td style="text-align:right">${act}</td></tr>`;
+        }).join("") || `<tr><td colspan="6"><div class="msg">No contacts found for this account.</div></td></tr>`}</tbody></table></div>
+      </div>`).join("");
+  }
+  if (db) {
+    db.collection("signal_campaigns").doc("signal-based-outreach").onSnapshot(snap => {
+      campaign = snap.exists ? snap.data() : null;
+      renderCampaign();
+    }, err => { $("camp-msg").textContent = "Could not load campaign: " + (err?.message || "unavailable"); });
+  } else { campaign = DEMO_CAMPAIGN; renderCampaign(); }
+  $("camp-csv").addEventListener("click", () => {
+    if (!campaign) return;
+    const rows = [["Company", "State", "Employees", "ICP", "Signals", "Name", "Title", "Role", "Apollo person ID", "Email on file", "LinkedIn"]];
+    (campaign.entries || []).forEach(e => (e.contacts || []).forEach(c => rows.push([e.company, e.state, e.employees, e.icp, (e.signals || []).join("; "), c.name, c.title, c.role_group, c.apollo_person_id, c.email_on_file ? "Yes" : "No", c.linkedin_url || ""])));
+    const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "signal-based-outreach.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  document.addEventListener("click", async e => {
+    const btn = e.target.closest("button[data-camp-enrich]");
+    if (!btn || !db || !campaign) return;
+    const [i, j] = btn.dataset.campEnrich.split(":").map(Number);
+    const c = campaign.entries?.[i]?.contacts?.[j];
+    if (!c || !c.apollo_person_id) return;
+    if (!confirm(`Enrich ${c.name || "this contact"}? This uses one Apollo credit. Only the name, title and LinkedIn URL are stored.`)) return;
+    const msg = $("camp-msg");
+    msg.textContent = `Enriching ${c.name || "contact"}...`;
+    document.querySelectorAll("button[data-camp-enrich]").forEach(b => b.disabled = true);
+    try {
+      if (!mcp) throw { code: "not_granted" };
+      const res = await mcp.callTool("Apollo_io", "apollo_people_bulk_match", { details: [{ id: c.apollo_person_id }], reveal_personal_emails: false, reveal_phone_number: false, run_waterfall_email: false, run_waterfall_phone: false });
+      const match = (res.payload?.matches || [])[0];
+      if (!match || !match.linkedin_url) {
+        msg.textContent = `Apollo did not return a LinkedIn profile for ${c.name || "this contact"}. Nothing was changed.`;
+      } else {
+        const next = JSON.parse(JSON.stringify(campaign.entries));
+        const cc = next[i].contacts[j];
+        cc.name = [match.first_name, match.last_name].filter(Boolean).join(" ") || cc.name;
+        cc.title = match.title || cc.title;
+        cc.linkedin_url = match.linkedin_url;
+        cc.enrichedAt = new Date().toISOString();
+        await db.collection("signal_campaigns").doc("signal-based-outreach").update({ entries: next });
+        msg.textContent = `Saved ${cc.name}.`;
+      }
+    } catch (err) {
+      msg.textContent = err?.code === "needs_reauth" || err?.code === "server_not_connected" ? "Apollo is not connected for this view. Reconnect Apollo in Claude Settings, then try again." : "Enrichment did not complete. Nothing was changed; try again later.";
+    } finally {
+      document.querySelectorAll("button[data-camp-enrich]").forEach(b => b.disabled = false);
+    }
+  });
+
+  // Ask
+  const sample = cap ? await cap.use("sample") : null;
+  if (!sample) { $("ask").disabled = true; $("ask-msg").textContent = "Questions are unavailable in this view."; }
+  $("ask").addEventListener("click", async () => {
+    const q = $("q").value.trim(); if (!q || !sample) return;
+    const rules = `You answer questions about the Signal Library for ${CONFIG.company}. Use only the facts below and say so when the answer is not in them. Keep it short and plain. Agents: all 11 run daily. Champions are Director or VP level, not C-suite or board. Only the owner approves accounts or changes rules.`;
+    const data = JSON.stringify(docs.map(a => ({ company: a.company, employees: a.employees, state: a.state, icp: a.icp, signals: sigs(a).map(s => s.type), target: a.target?.title, champion: a.champion ? a.champion.title : null, status: a.status })));
+    $("ask").disabled = true; $("ask-msg").textContent = "Thinking..."; $("answer").textContent = "";
+    try {
+      const { text } = await sample(`${rules}\n\nQueue data: ${data}\n\nQuestion: ${q}`, { cache: false, onText: ({ text }) => { $("answer").textContent = text; } });
+      $("answer").textContent = text; $("ask-msg").textContent = "";
+    } catch (e) {
+      $("answer").textContent = e?.text || "";
+      $("ask-msg").textContent = e?.code === "rate_limited" ? "Too many questions for now. Try again later." : "Could not answer right now.";
+    } finally { $("ask").disabled = false; }
+  });
+})();
+</script>
+
+</body></html>
