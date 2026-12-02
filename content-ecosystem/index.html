@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content Ecosystem HQ · AI agents + Notion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { --bg:#0f1420; --panel:#161c2b; --panel2:#1b2234; --line:#263049; --text:#e7ebf3; --muted:#a9b3c7; --faint:#7d879c;
+    --blue:#4C8DFF; --green:#34C38F; --yellow:#F2C94C; --orange:#F2994A; --red:#EB5757; --purple:#9B7BFF; --pink:#F178B6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+  .app { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+  nav.rail { background:#0b0f19; border-right:1px solid var(--line); padding:18px 12px; position:sticky; top:0; height:100vh; }
+  .brand { font-weight:700; font-size:15px; margin:0 6px 4px; display:flex; gap:8px; align-items:center; }
+  .brand i { width:22px; height:22px; border-radius:6px; background:linear-gradient(135deg,var(--purple),var(--blue)); display:inline-block; }
+  .sub { color:var(--faint); font-size:11px; margin:0 6px 18px; }
+  nav.rail button { display:block; width:100%; text-align:left; background:none; border:0; color:var(--muted); padding:9px 10px; border-radius:8px; font:inherit; cursor:pointer; margin-bottom:2px; }
+  nav.rail button.on, nav.rail button:hover { background:var(--panel2); color:var(--text); }
+  main { padding:24px 28px 60px; max-width:1300px; min-width:0; }
+  h1 { font-size:22px; margin:0 0 4px; } .lede { color:var(--muted); margin:0 0 20px; max-width:860px; line-height:1.55; }
+  .grid { display:grid; gap:14px; } .g4 { grid-template-columns:repeat(4,1fr); } .g3 { grid-template-columns:repeat(3,1fr); } .g2 { grid-template-columns:1fr 1fr; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h3 { margin:0 0 4px; font-size:14px; } .card .hint { color:var(--faint); font-size:12px; margin:0 0 12px; }
+  .stat .k { color:var(--muted); font-size:12px; } .stat .v { font-size:28px; font-weight:700; margin:4px 0 2px; } .stat .s { color:var(--faint); font-size:11px; }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  table { width:100%; border-collapse:collapse; } th { text-align:left; color:var(--faint); font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:600; padding:8px; border-bottom:1px solid var(--line); }
+  td { padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .flow { display:flex; align-items:stretch; gap:10px; overflow-x:auto; padding-bottom:6px; }
+  .node { min-width:170px; flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px; position:relative; }
+  .node .role { font-weight:600; margin-bottom:4px; } .node .when { color:var(--faint); font-size:11px; margin-bottom:6px; } .node p { margin:0; color:var(--muted); font-size:12px; line-height:1.45; }
+  .node.human { border-color:var(--yellow); background:#221f14; }
+  .arrow { align-self:center; color:var(--faint); font-size:18px; }
+  .board { display:grid; grid-template-columns:repeat(6,minmax(200px,1fr)); gap:10px; overflow-x:auto; }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; min-height:200px; }
+  .col h4 { margin:2px 4px 10px; font-size:12px; display:flex; justify-content:space-between; } .col h4 span { color:var(--faint); }
+  .item { background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--blue); border-radius:8px; padding:8px 9px; margin-bottom:8px; font-size:12px; line-height:1.4; }
+  .item .m { color:var(--faint); font-size:11px; margin-top:5px; display:flex; gap:6px; flex-wrap:wrap; }
+  .bar { height:8px; background:var(--panel2); border-radius:6px; overflow:hidden; } .bar b { display:block; height:100%; border-radius:6px; }
+  .heat { font-weight:700; } .note { color:var(--faint); font-size:12px; margin-top:12px; }
+  .rule { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); } .rule:last-child { border:0; }
+  .rule .n { width:24px; height:24px; border-radius:6px; background:var(--panel2); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); flex:none; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; } .filters button { background:var(--panel); border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:5px 12px; font:inherit; font-size:12px; cursor:pointer; } .filters button.on { border-color:var(--blue); color:var(--text); }
+  .demo { position:fixed; right:12px; bottom:12px; background:#111827; border:1px solid var(--line); color:var(--muted); font-size:11px; padding:7px 11px; border-radius:8px; }
+  section { display:none; } section.on { display:block; }
+  @media (max-width:900px) { .app { grid-template-columns:1fr; } nav.rail { position:static; height:auto; display:flex; flex-wrap:wrap; gap:4px; } nav.rail button { width:auto; } .g4,.g3,.g2 { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="rail">
+  <div class="brand"><i></i>Content Ecosystem</div>
+  <div class="sub">AI agents · Notion Ops HQ</div>
+  <button data-s="overview" class="on">Overview</button>
+  <button data-s="agents">Agent team</button>
+  <button data-s="calendar">Content calendar</button>
+  <button data-s="queue">Approval queue</button>
+  <button data-s="trends">Trend Radar</button>
+  <button data-s="log">Agent Log</button>
+  <button data-s="growth">Growth & revenue</button>
+  <button data-s="rules">Guardrails</button>
+</nav>
+<main>
+
+<section id="overview" class="on">
+  <h1>Content Ecosystem HQ</h1>
+  <p class="lede">A content operation run by six scheduled AI agents for <b>Marketer's Notebook</b>, my marketing blog. Notion is the shared brain: one content calendar plus an Ops HQ of five databases. Agents read it, do their job, and write back. I step in at the approval gate.</p>
+  <div class="grid g4" id="kpis"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Pipeline by status</h3><p class="hint">Every post in the Notion content calendar. The Status column is the whole workflow.</p><div id="statusBars"></div></div>
+    <div class="card"><h3>Content pillars</h3><p class="hint">Five pillars, each with its own colour in visuals.</p><div id="pillarBars"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>How a post moves</h3><p class="hint">From a trend spotted on Monday to a scheduled blog, LinkedIn post and Instagram card.</p>
+    <div class="flow" id="miniFlow"></div>
+  </div>
+</section>
+
+<section id="agents">
+  <h1>Agent team</h1>
+  <p class="lede">Each agent is a scheduled Claude task with written standing rules. They share no memory except Notion, so every job leaves the calendar in a state the next one can pick up.</p>
+  <div class="flow" id="agentFlow"></div>
+  <div class="card" style="margin-top:14px"><h3>Notion Ops HQ</h3><p class="hint">The data hub behind this dashboard. Every agent writes its output here.</p>
+    <table><thead><tr><th>Database</th><th>Written by</th><th>What it holds</th></tr></thead><tbody id="dbTable"></tbody></table>
+  </div>
+</section>
+
+<section id="calendar">
+  <h1>Content calendar</h1>
+  <p class="lede">Real titles from the Notion calendar. Writer drafts in bulk, so the board runs about a month ahead.</p>
+  <div class="filters" id="pillarFilter"></div>
+  <div class="board" id="board"></div>
+</section>
+
+<section id="queue">
+  <h1>Approval queue</h1>
+  <p class="lede">Nothing publishes without a human read. Two approval states keep it moving: <b>Approved/ready for publishing</b> goes straight out (or is scheduled if the date is in the future), and <b>Approved/check for SEO/AEO</b> means pre-approved, so the agent runs the SEO and answer-engine check and queues it without asking again.</p>
+  <div class="grid g3" id="queueStats"></div>
+  <div class="card" style="margin-top:14px"><table><thead><tr><th>Post</th><th>Pillar</th><th>Publish date</th><th>Status</th><th>Next action</th></tr></thead><tbody id="queueTable"></tbody></table></div>
+</section>
+
+<section id="trends">
+  <h1>Trend Radar</h1>
+  <p class="lede">The Trend Scout runs twice a week, scores each topic for heat (1–10), proposes an angle and a monetisation hook, and queues the strongest as blog drafts.</p>
+  <div class="card"><table><thead><tr><th>Found</th><th>Topic</th><th>Angle</th><th>Heat</th><th>Pillar</th><th>Status</th></tr></thead><tbody id="trendTable"></tbody></table></div>
+</section>
+
+<section id="log">
+  <h1>Agent Log</h1>
+  <p class="lede">One row per agent run. This is how I review the team's productivity, including my own approval throughput.</p>
+  <div class="grid g4" id="logStats"></div>
+  <div class="card" style="margin-top:14px"><table><thead><tr><th>Date</th><th>Agent</th><th>Output</th><th>Notes</th></tr></thead><tbody id="logTable"></tbody></table></div>
+</section>
+
+<section id="growth">
+  <h1>Growth & revenue</h1>
+  <p class="lede">The Analyst fills Weekly Metrics from GA4, Search Console and 20 tracked AI prompts every Monday; the Executive agent reviews the 6-month Growth Plan and keeps a ranked list of revenue streams. <b>Numbers on this page are illustrative.</b></p>
+  <div class="grid g2">
+    <div class="card"><h3>Weekly metrics (illustrative)</h3><p class="hint">Sessions and search impressions per week.</p><svg id="chart" viewBox="0 0 560 220" width="100%"></svg></div>
+    <div class="card"><h3>6-month growth plan</h3><p class="hint">Three two-month milestones with targets, reviewed weekly.</p><div id="plan"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Revenue streams</h3><p class="hint">Ranked by the Executive agent. Its weekly memo names the single most important move.</p>
+    <table><thead><tr><th>#</th><th>Stream</th><th>Model</th><th>Effort</th><th>Stage</th></tr></thead><tbody id="revTable"></tbody></table></div>
+</section>
+
+<section id="rules">
+  <h1>Guardrails</h1>
+  <p class="lede">Explicit rules beat clever prompting. Each one below started as something I caught in a draft and turned into a standing instruction.</p>
+  <div class="card" id="ruleList"></div>
+</section>
+
+</main>
+</div>
+<div class="demo">Real workflow and titles · traffic and revenue figures illustrative</div>
+
+<script>
+const CAL = [["Building an AI Marketing System in Claude and ChatGPT, Not Just a List of Hacks","Approved/check for SEO/AEO","E","2027-03-08"],
+["From Hours to Minutes: A Real Before and After of Automating One Marketing Task","Approved/check for SEO/AEO","E","2027-03-01"],
+["What to Check Before Connecting Any Tool to Claude or ChatGPT: A Privacy and Access Checklist","Approved/check for SEO/AEO","E","2027-02-22"],
+["Connector Mistakes That Waste More Time Than They Save","Approved/check for SEO/AEO","E","2027-02-15"],
+["The Prompt Library I Use With My Claude and ChatGPT Connectors (Free Swipe File)","Approved/check for SEO/AEO","E","2027-02-08"],
+["How to Chain Connectors Together for a Full Workflow, Not Just One Task","Approved/check for SEO/AEO","E","2027-02-01","Carousel","Framework"],
+["How to Build a Watchlist That Alerts You When a Competitor or Trend Moves","Approved/check for SEO/AEO","E","2027-01-25"],
+["How to Set Up a Scheduled Task So It Works While You Sleep","Approved/check for SEO/AEO","E","2027-01-18"],
+["How to Create a Custom Skill in Claude for Your Recurring Marketing Task","Approved/check for SEO/AEO","E","2027-01-11"],
+["Email and Calendar Connectors for Claude and ChatGPT: Automating the Admin You Hate","Approved/check for SEO/AEO","E","2027-01-04"],
+["Getting GA4 Data Into Claude or ChatGPT: Analytics Connectors Compared","Approved/check for SEO/AEO","E","2026-12-28"],
+["Connecting Your CMS to Claude or ChatGPT: Drafting and Publishing Without Leaving Chat","Approved/ready for publishing","E","2026-12-21"],
+["A Free Notion Template for Marketers Who Want a Ready-Made System","Approved/ready for publishing","B","2026-12-14"],
+["Connecting Google Search Console to Claude or ChatGPT: What It Unlocks for SEO","Approved/check for SEO/AEO","E","2026-11-30"],
+["The Best Claude and ChatGPT Connectors for Marketers by Job to Be Done","Approved/check for SEO/AEO","E","2026-11-23"],
+["This Month in Claude and ChatGPT for Marketers: What Changed and What to Try","Approved/check for SEO/AEO","E","2026-11-16"],
+["Using Claude or ChatGPT to Track Your AI Visibility (GEO)","Published","E","2026-11-11"],
+["The Slack + Claude/ChatGPT Combo That Kills Your Weekly Status Update","Published","E","2026-11-11"],
+["Meta One Explained: Should Your Small Business Pay $49.99 a Month for Instagram Links?","Published","A","2026-11-11"],
+["Meta's AI Can Now Run Your Ads: What to Hand Over (and What to Keep Human)","Published","E","2026-11-11"],
+["Should Your Small Business Test ChatGPT Ads Yet? A Measurement-First Decision Guide","Published","C","2026-11-11"],
+["15 AI Marketing Hacks Creators Are Actually Using on Claude and ChatGPT","Approved/check for SEO/AEO","E","2026-11-09"],
+["The Marketer's Guide to Claude and ChatGPT Connectors","Approved/check for SEO/AEO","E","2026-11-02"],
+["Social Media Strategy 101: A Simple Framework for Small Businesses","Approved/ready for publishing","A","2026-10-30"],
+["When to Ignore Marketing Best Practices Advice (and When Not To)","Pending approval","D","2026-10-29"],
+["Side Project, Full-Time Job: How I Actually Find Time to Write This Blog","Approved/ready for publishing","D","2026-10-28"],
+["Brand Voice 101: How to Define Yours in an Afternoon","Pending approval","A","2026-10-27"],
+["Why Your Business Isn't Showing Up in ChatGPT or AI Overviews","Published","C","2026-10-26","Skip","Framework"],
+["15 Subject Lines That Actually Get Opened (Swipe File)","Pending approval","B","2026-10-23"],
+["Content Marketing 101: A Beginner's Guide to Creating Content That Actually Works","Pending approval","A","2026-10-22"],
+["Cold Outreach Templates, Vol. 3: 10 for E-commerce Brands","Pending approval","B","2026-10-21"],
+["What I Wish I Knew Before Becoming a VP of Marketing","Pending approval","D","2026-10-20","Reel","Story chapter"],
+["Cold Outreach Templates, Vol. 2: 10 for Marketing Agencies","Pending approval","B","2026-10-19","Carousel","Framework"],
+["How to Add Your First Connector in Claude or ChatGPT","Approved/check for SEO/AEO","E","2026-10-16"],
+["Building My Own Marketing Ecosystem With AI Agents: Part 2","Approved/check for SEO/AEO","C","2026-10-15","Hot-take card","Story chapter"],
+["ChatGPT vs. Claude vs. Gemini for Marketing Tasks: An Honest Comparison","Approved/check for SEO/AEO","C","2026-10-14","Carousel","Opinion"],
+["Email Marketing 101: The Only Framework You Need to Start","Pending approval","A","2026-10-13","Hot-take card","Newsletter"],
+["Building My Own Marketing Ecosystem With AI Agents: Part 1","Approved/check for SEO/AEO","C","2026-10-12"],
+["Marketing Burnout Is Real: How I Protect My Energy Running a Team and a Side Project","Approved/ready for publishing","D","2026-10-09","Meme / POV card","Story chapter"],
+["The Content Repurposing Checklist: One Blog Post, Ten Pieces of Content","Pending approval","B","2026-10-09","Carousel","Framework"],
+["The Career Advice I'd Give My Younger Marketing Self","Pending approval","D","2026-10-08"],
+["AI Prompts Every Marketer Should Have Saved (Free Swipe File)","Approved/check for SEO/AEO","C","2026-10-07"],
+["Cold Outreach Templates, Vol. 1: 10 for SaaS Founders","Published","B","2026-10-05"],
+["The One-Page Marketing Plan: A Simple Framework for Small Teams","Approved/ready for publishing","A","2026-10-02","Carousel","Framework"],
+["AI Fatigue for Marketers: Why Your Tool Stack Is Wearing You Out","Published","C","2026-10-01"],
+["What Nobody Tells You About Building a Marketing Team From Scratch","Published","D","2026-09-24"],
+["Starting From Zero: A Small Business Marketing Checklist That Actually Works","Published","A","2026-09-21"],
+["How to Choose AI Marketing Tools (Without Losing Your Mind)","Published","C","2026-09-17"],
+["Digital Marketing 101 for Small Businesses","Draft ready for review","A","2026-09-14"],
+["How I Use AI Without Losing My Voice: A Human-in-the-Loop Content Workflow","Planned","E",""],
+["Hire for Skill and Values: Building a Small Marketing Team That Grows With the Business","Planned","D",""],
+["Design With Taste: Why Human Judgment Still Beats AI-Generated Visuals","Planned","C",""],
+["The Human Edge: What AI Can't Do in Marketing (and Why It Matters More Now)","Planned","C",""],
+["Original Ideas in the Age of AI Content: How to Say Something Nobody Else Is Saying","Planned","A",""],
+["ChatGPT Now Watermarks AI Text: What It Means for Marketers Using AI to Write","Approved/ready for publishing","C","","Hot-take card"],
+["ChatGPT Stopped Citing Reddit: How Small Businesses Can Become the Official Source","Approved/ready for publishing","C","","Carousel"],
+["Google Is Putting Links Back in AI Overviews: How to Get Into Preferred Sources","Approved/ready for publishing","C",""],
+["Did Your ChatGPT Traffic Drop in October? How to Fix Your GA4 AI Traffic Reporting","Approved/ready for publishing","C","","Carousel"],
+["Google's Free Gemini Small Business Hub: A 60-Minute Setup Guide","Approved/ready for publishing","C",""],
+["Is AI Visibility Worth It for Small Businesses? What the New Traffic Data Says","Approved/ready for publishing","C",""],
+["A 20-Minute Weekly Google Business Profile Routine","Approved/ready for publishing","A",""],
+["Your Customers Are Asking AI About Your Refund Policy: How to Make Sure It Gets the Answer Right","Approved/ready for publishing","C",""],
+["Meta and ChatGPT Now Edit Your Ads With AI by Default: The 15-Minute Settings Audit","Approved/ready for publishing","E",""],
+["Should You Block AI From Training on Your Website? The New robots.txt Opt-Out Explained","Approved/check for SEO/AEO","C",""],
+["Google Ads in AI Mode Are Expanding: Should Your Small Business Advertise There Yet?","Approved/check for SEO/AEO","C",""],
+["Your B2B Deal Is Decided Before the First Sales Call: How Small Teams Get Shortlisted","Approved/ready for publishing","A",""],
+["AI Agents Are Shopping Your Website: Microsoft Clarity's Free Agentic Analytics","Approved/check for SEO/AEO","C",""],
+["Google's November Core Update Lands on Black Friday: A No-Panic Checklist","Approved/ready for publishing","A",""],
+["ChatGPT Now Has a Business Profile: How to Claim Yours and Read Your AI Mentions","Approved/check for SEO/AEO","C",""],
+["LinkedIn Now Reads Your Profile to Decide Who Sees Your Posts: A 30-Minute Fix","Approved/ready for publishing","D",""],
+["ChatGPT Now Cites Your Website, Not Listicles: Where to Spend on AI Search","Approved/check for SEO/AEO","C",""],
+["60% of AI Shoppers Don't Name a Brand: A Pre-Black Friday Checklist","Approved/check for SEO/AEO","C",""],
+["LinkedIn Is Burying AI-Written Comments: How to Comment So People Actually See You","Approved/ready for publishing","D",""],
+["A 1-Hour AI Plan for Small Business Saturday to Cyber Monday","Pending approval","B",""],
+["Google Now Personalises AI Overviews: How to Check Your Visibility Properly","Approved/ready for publishing","C",""],
+["Google Announced a December Core Update: Why Small Businesses Shouldn't Rebuild This Month","Approved/check for SEO/AEO","C",""],
+["Small Businesses Are Quitting SEO in 2027: How to Split a Small Marketing Budget","Pending approval","A","","Carousel"],
+["AI Shoppers Converted 68% Better This Black Friday: A 20-Minute Post-Holiday Audit","Approved/check for SEO/AEO","E",""]];
+const PILLARS = { A:["Foundational playbooks","#4C8DFF"], B:["Toolkits & templates","#34C38F"], C:["AI & tools for marketers","#9B7BFF"], D:["Marketer life & career","#F2994A"], E:["AI marketing & automations","#F178B6"] };
+const STATUS_ORDER = ["Planned","Draft ready for review","Pending approval","Approved/check for SEO/AEO","Approved/ready for publishing","Published"];
+const STATUS_COLOR = { "Planned":"#7d879c","Draft ready for review":"#9B7BFF","Pending approval":"#F2C94C","Approved/check for SEO/AEO":"#4C8DFF","Approved/ready for publishing":"#34C38F","Published":"#c49a6c" };
+const AGENTS = [
+  { role:"Trend Scout", when:"Mon & Thu · 7:45 IST", text:"Scans marketing and AI news with free sources, scores heat 1–10, writes an angle and monetisation hook, queues the best as blogs." },
+  { role:"Writer", when:"Daily · 9:15 IST", text:"Picks the next queued entry, drafts a 1,000-word SEO post, headline options, meta, LinkedIn and Instagram captions and a visual brief." },
+  { role:"Me: approval gate", when:"Daily, in Notion", text:"Read, edit or send back. Two approval states decide whether the post goes straight out or gets an SEO/AEO pass first.", human:true },
+  { role:"SEO/AEO + Publisher", when:"On approval", text:"Checks keywords, schema and answer-engine readiness, then publishes to WordPress via the REST API or schedules it for its date." },
+  { role:"Visual", when:"On approval", text:"Turns the brief into on-brand notebook-style graphics and carousels, and fillable PDFs when a post promises a template." },
+  { role:"Analyst", when:"Mon · 8:50 IST", text:"Fills Weekly Metrics from GA4 and Search Console, checks 20 tracked AI prompts, reconciles WordPress against the calendar." },
+  { role:"Executive", when:"Mon · 9:40 IST", text:"Reviews the 6-month plan, re-ranks revenue streams with fresh research, and writes a weekly memo with one #1 move." }
+];
+const DBS = [["Content Calendar","Writer, Publisher, me","Every post: status, pillar, dates, channels, captions, visual brief"],["Agent Log","Every agent","One row per run: output count, unit and notes"],["Weekly Metrics","Analyst","GA4, Search Console, AI visibility, social and revenue per week"],["Growth Plan","Executive, Analyst","3 milestones with targets, actuals and status"],["Revenue Streams","Executive","Monetisation ideas ranked by priority, effort and stage"],["Trend Radar","Trend Scout","Topics with heat score, angle, source and queue status"]];
+const TRENDS = [
+  ["Nov 30","Adobe Black Friday data: AI-referred visits +100% YoY, converting 68% better","20-minute post-holiday GA4 audit: is AI worth more of the 2027 budget?",9,"E","Queued as blog"],
+  ["Nov 30","LocaliQ 2027 SMB report: SEO use fell 53% → 30% while satisfaction rose","Contrarian 2027 budget split for small teams, with a one-page allocation template",8,"A","Queued as blog"],
+  ["Nov 30","Gemini Gems become Skills; Gems removed Dec 17","Deadline post: rebuild your marketing Gems as Skills, three ready-made examples",7,"C","New"],
+  ["Nov 30","Click data coming to Search Console's Generative AI report (unconfirmed)","Snapshot your AI impressions baseline now; hold full post until Google confirms",7,"C","New"],
+  ["Nov 30","Google Business Profile adds self-serve booking link controls","Quick win: take back the 'Book' button on your profile",6,"A","New"],
+  ["Nov 26","Google preannounces a December core update","Don't rebuild in December: a measure-don't-panic plan",8,"C","Queued as blog"],
+  ["Nov 26","AI Overviews now tailored to recent search context","Why 'I googled us and we're not there' is now a useless check",8,"C","Queued as blog"],
+  ["Nov 26","61% would verify an AI-recommended brand before buying","Trust-signal checklist so the AI click actually converts",7,"A","New"],
+  ["Nov 23","45% of small business owners bet the holidays on their own social posts","Last-minute holiday social kit: 5 posts + prompts to batch them in an hour",8,"B","Queued as blog"],
+  ["Nov 23","HubSpot seats now include headless access from Claude/ChatGPT","What a small team can run in its CRM from chat, and the governance checks",7,"C","New"]
+];
+const LOG = [
+  ["Dec 2","Writer",0,"drafts","Nothing queued; remaining backlog needs my input before drafting"],
+  ["Dec 1","Writer",1,"drafts","Small Businesses Are Quitting SEO in 2027: How to Split a Small Budget"],
+  ["Nov 30","Executive",5,"revenue moves","5 stream updates, Growth Plan reviewed, one #1 move for the week"],
+  ["Nov 30","Writer",1,"drafts","AI Shoppers Converted 68% Better This Black Friday"],
+  ["Nov 30","Trend Scout",5,"topics found","2 queued as blogs"],
+  ["Nov 30","Analyst",1,"report","Weekly Metrics filled, 20 AI prompts checked, WordPress and calendar in sync"],
+  ["Nov 30","Me",16,"approvals","Review queue down from 52 to 40"],
+  ["Nov 27","Writer",1,"drafts","Google Now Personalises AI Overviews"],
+  ["Nov 26","Writer",1,"drafts","Google Announced a December Core Update"],
+  ["Nov 26","Trend Scout",5,"topics found","2 queued as blogs"],
+  ["Nov 24","Writer",1,"drafts","A 1-Hour AI Plan for Small Business Saturday to Cyber Monday"],
+  ["Nov 23","Executive",5,"revenue moves","4 stream updates + 1 new seasonal offer; milestone targets revised"],
+  ["Nov 23","Writer",1,"drafts","LinkedIn Is Burying AI-Written Comments"],
+  ["Nov 23","Trend Scout",5,"topics found","1 queued as blog"],
+  ["Nov 22","Writer",1,"drafts","60% of AI Shoppers Don't Name a Brand"],
+  ["Nov 21","Writer",1,"drafts","LinkedIn Now Reads Your Profile to Decide Who Sees Your Posts"],
+  ["Nov 20","Writer",1,"drafts","ChatGPT Now Cites Your Website, Not Listicles"],
+  ["Nov 19","Writer",1,"drafts","Google's November Core Update Lands on Black Friday"]
+];
+const REV = [["Seasonal planning session","Service","Low","Validating"],["Done-for-you AI content pipeline setup","Service","Medium","Validating"],["GTM / positioning strategy call","Service","Low","Validating"],["AI visibility audit for small businesses","Service","Medium","Validating"],["Notion Marketing OS template","Digital product","Low","Building"],["One-page marketing plan","Lead magnet","Low","Building"],["Cold outreach template bundle","Digital product","Low","Idea"],["Automation playbooks with setup files","Digital product","Medium","Idea"],["Mini-course: build your AI agent team","Digital product","High","Idea"],["Newsletter sponsorships","Sponsorship","Low","Idea"]];
+const RULES = [
+  ["No em dashes, no AI-writing tells","Checked against a list of AI-writing patterns before any draft reaches me."],
+  ["Instagram earns the swipe first","Every caption opens with a hook: a POV line, hot take or myth to bust. LinkedIn stays professional."],
+  ["No redundant repurposing","Multiple posts on one topic must each take a genuinely different angle. Fewer variants beat repeats."],
+  ["Concise by default","Blog posts around 1,000 words; complete guides can run long but use checklists and bullets over dense paragraphs."],
+  ["Two approval states, one meaning each","'Ready for publishing' publishes now or schedules for its date; 'check for SEO/AEO' gets the check, then goes out without asking again."],
+  ["Some content always needs my eyes","Foundational 101 playbooks, templates and career posts are never pre-approved."],
+  ["Visible to AI search, not to AI training","Site policy allows search and AI answers to cite the blog, opts out of model training."],
+  ["No pings, one queue","No Slack alerts. I check the queue daily; a short email only if something sits too long."]
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : "Undated";
+const count = s => CAL.filter(r => r[1] === s).length;
+const tag = (t, c) => `<span class="tag" style="border-color:${c || "var(--line)"};color:${c || "var(--muted)"}">${esc(t)}</span>`;
+
+document.querySelectorAll("nav.rail button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav.rail button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === b.dataset.s));
+  scrollTo(0, 0);
+});
+
+// Overview
+const approved = count("Approved/check for SEO/AEO") + count("Approved/ready for publishing");
+const drafts = CAL.filter(r => r[1] !== "Planned").length;
+$("kpis").innerHTML = [["AI agents on a schedule", 6, "plus one human approval gate"], ["Posts drafted by agents", drafts, "full post, 2 captions, visual brief"], ["Approved and queued", approved, "ready or pre-approved for SEO/AEO"], ["Published", count("Published"), "live on WordPress"]]
+  .map(([k, v, s]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+const bars = (rows, max) => rows.map(([label, n, c]) => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>${esc(label)}</span><span style="color:var(--muted)">${n}</span></div><div class="bar"><b style="width:${Math.max(3, n / max * 100)}%;background:${c}"></b></div></div>`).join("");
+const sRows = STATUS_ORDER.map(s => [s, count(s), STATUS_COLOR[s]]);
+$("statusBars").innerHTML = bars(sRows, Math.max(...sRows.map(r => r[1])));
+const pRows = Object.entries(PILLARS).map(([k, [n, c]]) => [k + " · " + n, CAL.filter(r => r[2] === k).length, c]);
+$("pillarBars").innerHTML = bars(pRows, Math.max(...pRows.map(r => r[1])));
+$("miniFlow").innerHTML = ["Trend Scout finds a topic", "Writer drafts post + captions", "I approve", "SEO/AEO check", "Publish + schedule social", "Analyst measures"]
+  .map((t, i) => `<div class="node${i === 2 ? " human" : ""}"><div class="when">Step ${i + 1}</div><div class="role" style="font-size:13px">${t}</div></div>`).join('<div class="arrow">→</div>');
+
+// Agents
+$("agentFlow").innerHTML = AGENTS.map(a => `<div class="node${a.human ? " human" : ""}"><div class="role">${a.role}</div><div class="when">${a.when}</div><p>${a.text}</p></div>`).join('<div class="arrow">→</div>');
+$("dbTable").innerHTML = DBS.map(d => `<tr><td><b>${d[0]}</b></td><td>${d[1]}</td><td style="color:var(--muted)">${d[2]}</td></tr>`).join("");
+
+// Calendar board
+let pf = "all";
+function renderBoard() {
+  $("pillarFilter").innerHTML = [["all", "All pillars"]].concat(Object.entries(PILLARS).map(([k, v]) => [k, k + " · " + v[0]]))
+    .map(([k, l]) => `<button data-p="${k}" class="${pf === k ? "on" : ""}">${esc(l)}</button>`).join("");
+  $("pillarFilter").querySelectorAll("button").forEach(b => b.onclick = () => { pf = b.dataset.p; renderBoard(); });
+  $("board").innerHTML = STATUS_ORDER.map(s => {
+    const items = CAL.filter(r => r[1] === s && (pf === "all" || r[2] === pf));
+    return `<div class="col"><h4>${s.replace("Approved/", "Approved · ")}<span>${items.length}</span></h4>${items.map(r =>
+      `<div class="item" style="border-left-color:${PILLARS[r[2]][1]}">${esc(r[0])}<div class="m"><span>${fmtDate(r[3])}</span>${r[4] ? `<span>· IG ${esc(r[4])}</span>` : ""}${r[5] ? `<span>· LI ${esc(r[5])}</span>` : ""}</div></div>`).join("")}</div>`;
+  }).join("");
+}
+renderBoard();
+
+// Queue
+const queue = CAL.filter(r => /Pending|Draft ready|Approved/.test(r[1])).sort((a, b) => (a[3] || "9999").localeCompare(b[3] || "9999"));
+const nextAction = s => s === "Pending approval" || s === "Draft ready for review" ? "My review" : s.includes("SEO") ? "SEO/AEO check, then publish" : "Publish or schedule";
+$("queueStats").innerHTML = [["Waiting for my review", count("Pending approval") + count("Draft ready for review"), "var(--yellow)"], ["Pre-approved, SEO/AEO check", count("Approved/check for SEO/AEO"), "var(--blue)"], ["Ready to publish", count("Approved/ready for publishing"), "var(--green)"]]
+  .map(([k, v, c]) => `<div class="card stat"><div class="k">${k}</div><div class="v" style="color:${c}">${v}</div></div>`).join("");
+$("queueTable").innerHTML = queue.map(r => `<tr><td>${esc(r[0])}</td><td>${tag(r[2] + " · " + PILLARS[r[2]][0], PILLARS[r[2]][1])}</td><td style="white-space:nowrap">${fmtDate(r[3])}</td><td>${tag(r[1], STATUS_COLOR[r[1]])}</td><td style="color:var(--muted)">${nextAction(r[1])}</td></tr>`).join("");
+
+// Trends
+$("trendTable").innerHTML = TRENDS.map(t => `<tr><td style="white-space:nowrap">${t[0]}</td><td>${esc(t[1])}</td><td style="color:var(--muted)">${esc(t[2])}</td><td class="heat" style="color:${t[3] >= 8 ? "var(--red)" : t[3] >= 7 ? "var(--orange)" : "var(--yellow)"}">${t[3]}</td><td>${tag(t[4], PILLARS[t[4]][1])}</td><td>${tag(t[5], t[5] === "New" ? "" : "var(--green)")}</td></tr>`).join("");
+
+// Log
+const by = a => LOG.filter(l => l[1] === a).reduce((s, l) => s + l[2], 0);
+$("logStats").innerHTML = [["Writer drafts (2 weeks)", by("Writer")], ["Trend topics found", by("Trend Scout")], ["Executive revenue moves", by("Executive")], ["My approvals (last week)", by("Me")]]
+  .map(([k, v]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+const AC = { Writer:"#4C8DFF", "Trend Scout":"#F2994A", Analyst:"#34C38F", Executive:"#9B7BFF", Me:"#F2C94C" };
+$("logTable").innerHTML = LOG.map(l => `<tr><td style="white-space:nowrap">${l[0]}</td><td>${tag(l[1], AC[l[1]])}</td><td style="white-space:nowrap"><b>${l[2]}</b> ${l[3]}</td><td style="color:var(--muted)">${esc(l[4])}</td></tr>`).join("");
+
+// Growth (illustrative)
+const W = [["Oct 5", 110, 430], ["Oct 12", 140, 520], ["Oct 19", 150, 610], ["Oct 26", 175, 760], ["Nov 2", 190, 820], ["Nov 9", 260, 1150], ["Nov 16", 300, 1390], ["Nov 23", 340, 1720]];
+(() => {
+  const svg = $("chart"), X0 = 40, Y0 = 190, w = 500, h = 160, maxS = 400, maxI = 2000;
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const y = Y0 - h * i / 4; g += `<line x1="${X0}" x2="${X0 + w}" y1="${y}" y2="${y}" stroke="#263049"/><text x="${X0 - 6}" y="${y + 4}" fill="#7d879c" font-size="10" text-anchor="end">${maxS * i / 4}</text>`; }
+  const px = i => X0 + w * i / (W.length - 1);
+  W.forEach((r, i) => { const bh = h * r[1] / maxS; g += `<rect x="${px(i) - 12}" y="${Y0 - bh}" width="24" height="${bh}" rx="4" fill="#4C8DFF"/><text x="${px(i)}" y="${Y0 + 16}" fill="#7d879c" font-size="10" text-anchor="middle">${r[0]}</text>`; });
+  g += `<polyline fill="none" stroke="#34C38F" stroke-width="2.5" points="${W.map((r, i) => `${px(i)},${Y0 - h * r[2] / maxI}`).join(" ")}"/>`;
+  g += `<rect x="${X0}" y="4" width="10" height="10" rx="2" fill="#4C8DFF"/><text x="${X0 + 16}" y="13" fill="#a9b3c7" font-size="11">Sessions</text><rect x="${X0 + 90}" y="4" width="10" height="10" rx="2" fill="#34C38F"/><text x="${X0 + 106}" y="13" fill="#a9b3c7" font-size="11">Search impressions (÷5 scale)</text>`;
+  svg.innerHTML = g;
+})();
+const PLAN = [["M1 · Foundation", "Site live with analytics + email signup; 20 posts; 16 LinkedIn + 16 Instagram posts", 80, "var(--green)"], ["M2 · Traction", "Steady weekly publishing, first page-1 rankings, first paid products live", 35, "var(--yellow)"], ["M3 · Revenue", "Email list, monthly organic sessions and first recurring revenue", 10, "var(--blue)"]];
+$("plan").innerHTML = PLAN.map(p => `<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><b>${p[0]}</b><span style="color:var(--muted)">${p[2]}%</span></div><div style="color:var(--faint);font-size:12px;margin-bottom:6px">${p[1]}</div><div class="bar"><b style="width:${p[2]}%;background:${p[3]}"></b></div></div>`).join("");
+$("revTable").innerHTML = REV.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r[0])}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${tag(r[3], r[3] === "Validating" ? "var(--yellow)" : r[3] === "Building" ? "var(--blue)" : "")}</td></tr>`).join("");
+
+// Rules
+$("ruleList").innerHTML = RULES.map((r, i) => `<div class="rule"><div class="n">${i + 1}</div><div><b>${esc(r[0])}</b><div style="color:var(--muted);margin-top:3px">${esc(r[1])}</div></div></div>`).join("");
+</script>
+</body>
+</html>
